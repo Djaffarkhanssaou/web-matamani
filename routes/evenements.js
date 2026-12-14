@@ -27,7 +27,8 @@ router.get('/', requireAuth, (req, res) => {
 
   const connecter = () => {
     if (ferme) return;
-    socket = new WebSocket(`${WS_URL}?token=${encodeURIComponent(req.session.token)}`);
+    // Le jeton voyage dans l'en-tête Sec-WebSocket-Protocol, jamais dans l'adresse (journalisée par les proxys)
+    socket = new WebSocket(WS_URL, ['matamani', req.session.token]);
     socket.on('open', () => envoyer('etat', { connecte: true }));
     socket.on('message', (brut) => {
       try {
