@@ -1,0 +1,19 @@
+<%- include('../partials/debut', { sousTitre: 'Annonces soumises par les restaurants' }) %>
+<% const st = { en_attente: ['À valider', 'b-alerte'], active: ['Active', 'b-succes'], expiree: ['Expirée', 'b-gris'], rejetee: ['Refusée', 'b-danger'] }; %>
+<% if (!publicites.length) { %>
+  <div class="card"><div class="vide"><div class="vide-ic"><%- icon('publicites', 26) %></div><h4>Aucune publicité</h4></div></div>
+<% } else { %>
+<div class="plats">
+  <% publicites.forEach(p => { const s = st[p.statut] || [p.statut, 'b-gris']; %>
+    <article class="plat">
+      <div class="plat-img"><% if (p.image) { %><img src="<%= media(p.image) %>" alt="" loading="lazy"><% } else { %><%- icon('publicites', 40) %><% } %><span class="badge <%= s[1] %>"><%= s[0] %></span></div>
+      <div class="plat-bd"><div class="fs-12 muted fw-6"><%= p.restaurant_nom %> · <%= p.type %></div><h4><%= p.titre %></h4><p><%= p.annonceur %><br><%= p.date_debut ? dateFr(p.date_debut, false) + ' → ' + dateFr(p.date_fin, false) : '' %></p></div>
+      <div class="plat-ft">
+        <% if (p.statut !== 'active') { %><form action="/admin/publicites/<%= p.id %>/valider" method="POST" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-succes btn-sm" type="submit"><%- icon('check', 14) %> Valider</button></form><% } %>
+        <% if (p.statut !== 'rejetee') { %><form action="/admin/publicites/<%= p.id %>/rejeter" method="POST" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger btn-sm" type="submit">Refuser</button></form><% } %>
+      </div>
+    </article>
+  <% }) %>
+</div>
+<% } %>
+<%- include('../partials/fin') %>

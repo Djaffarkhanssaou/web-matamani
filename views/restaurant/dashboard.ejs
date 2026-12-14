@@ -1,0 +1,86 @@
+<%- include('../partials/debut', { sousTitre: 'Vue d\'ensemble de votre service' }) %>
+
+<div class="hero">
+  <h2>Bonjour, <%= user.nom %></h2>
+  <p>
+    <% if (stats.en_cours > 0) { %><%= stats.en_cours %> commande<%= stats.en_cours > 1 ? 's' : '' %> en cours de traitement.<% } else { %>Aucune commande en attente pour le moment.<% } %>
+    Les nouvelles commandes apparaissent ici instantanément.
+  </p>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="/restaurant/commandes"><%- icon('commandes') %> Voir les commandes</a>
+    <a class="btn btn-clair" href="/restaurant/menus"><%- icon('menus') %> Gérer la carte</a>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-ic t-orange"><%- icon('commandes', 22) %></div><div><div class="stat-val"><%= stats.commandes_jour || 0 %></div><div class="stat-lbl">Commandes aujourd'hui</div></div></div>
+  <div class="stat"><div class="stat-ic t-vert"><%- icon('wallet', 22) %></div><div><div class="stat-val"><%= nombre(stats.ventes_jour || 0) %></div><div class="stat-lbl">Ventes du jour (FCFA)</div></div></div>
+  <div class="stat"><div class="stat-ic t-bleu"><%- icon('reservations', 22) %></div><div><div class="stat-val"><%= stats.reservations || 0 %></div><div class="stat-lbl">Réservations</div></div></div>
+  <div class="stat"><div class="stat-ic t-violet"><%- icon('clients', 22) %></div><div><div class="stat-val"><%= stats.clients || 0 %></div><div class="stat-lbl">Clients</div></div></div>
+  <div class="stat"><div class="stat-ic t-or"><%- icon('star', 22) %></div><div><div class="stat-val"><%= Number(stats.note) > 0 ? stats.note : '—' %></div><div class="stat-lbl">Note moyenne</div></div></div>
+</div>
+
+<% if (aValider.length) { %>
+<div class="card" style="margin-bottom:18px;border-color:var(--orange-400)">
+  <div class="card-hd"><h3><%- icon('equipe') %> <%= aValider.length %> membre<%= aValider.length > 1 ? 's' : '' %> de l'équipe à valider</h3><a class="lien" href="/restaurant/equipe">Gérer l'équipe →</a></div>
+  <div class="card-bd" style="display:flex;flex-wrap:wrap;gap:12px">
+    <% aValider.forEach(m => { %>
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--bord);border-radius:12px">
+        <% if (m.avatar) { %><img class="avatar" src="<%= media(m.avatar) %>" alt=""><% } else { %><span class="avatar"><%= initiales(m.nom) %></span><% } %>
+        <div><div class="fw-6"><%= m.nom %></div><div class="fs-12 muted"><%= m.role === 'livreur' ? 'Livreur' : 'Serveur' %> · <%= m.telephone %></div></div>
+        <form action="/restaurant/equipe/<%= m.id %>/statut" method="POST" class="inline">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="statut" value="actif"><input type="hidden" name="retour" value="dashboard">
+          <button class="btn btn-succes btn-sm" type="submit"><%- icon('check', 14) %> Valider</button>
+        </form>
+      </div>
+    <% }) %>
+  </div>
+</div>
+<% } %>
+
+<div class="grille g-21">
+  <div class="card">
+    <div class="card-hd"><h3>Commandes récentes</h3><a class="lien" href="/restaurant/commandes">Tout voir →</a></div>
+    <% if (!commandes.length) { %>
+      <div class="vide"><div class="vide-ic"><%- icon('commandes', 26) %></div><h4>Aucune commande pour l'instant</h4><p>Elles s'afficheront ici dès qu'un client commandera.</p></div>
+    <% } else { %>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Commande</th><th>Client</th><th>Type</th><th>Montant</th><th>Statut</th></tr></thead>
+      <tbody>
+      <% commandes.forEach(c => { const st = statutCommande(c.statut), ty = typeCommande(c.type); %>
+        <tr class="cliquable" data-commande="<%= c.id %>">
+          <td><div class="fw-6">#<%= c.id %></div><div class="fs-12 muted"><%= dateFr(c.created_at) %></div></td>
+          <td><div class="cell-user"><% if (c.client_avatar) { %><img class="avatar" src="<%= media(c.client_avatar) %>" alt=""><% } else { %><span class="avatar"><%= initiales(c.client_nom) %></span><% } %><div><div class="nom"><%= c.client_nom %></div><div class="sous"><%= c.type === 'sur_place' ? (c.table_numero || 'Table ?') : (c.client_telephone || '') %></div></div></div></td>
+          <td><span class="badge plain <%= ty[1] %>"><%= ty[0] %></span></td>
+          <td class="num"><%= fcfa(c.montant_total) %></td>
+          <td><span class="badge <%= st[1] %>" data-statut-commande="<%= c.id %>"><%= st[0] %></span></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </div>
+
+  <div class="card">
+    <div class="card-hd"><h3>Réservations</h3><a class="lien" href="/restaurant/reservations">Tout voir →</a></div>
+    <% if (!reservations.length) { %>
+      <div class="vide"><div class="vide-ic"><%- icon('reservations', 26) %></div><h4>Aucune réservation</h4></div>
+    <% } else { %>
+      <div style="padding:6px 0">
+      <% reservations.forEach(r => { %>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--bord)">
+          <div class="stat-ic t-bleu" style="width:42px;height:42px"><%- icon(r.type === 'table' ? 'tables' : 'evenements') %></div>
+          <div style="flex:1;min-width:0">
+            <div class="fw-6"><%= r.client_nom %> · <%= r.personnes %> pers.</div>
+            <div class="fs-12 muted"><%= dateFr(r.date, false) %> à <%= String(r.heure || '').slice(0, 5) %> · <%= r.salle_nom || r.type %></div>
+          </div>
+          <span class="badge <%= r.statut === 'en_attente' ? 'b-alerte' : r.statut === 'confirmee' ? 'b-succes' : r.statut === 'annulee' ? 'b-danger' : 'b-gris' %>"><%= { en_attente: 'À valider', confirmee: 'Confirmée', terminee: 'Terminée', annulee: 'Annulée' }[r.statut] %></span>
+        </div>
+      <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/modal-commande') %>
+<%- include('../partials/fin') %>

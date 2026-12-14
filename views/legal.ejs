@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= title %> · MATAMANI</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<style>
+  .legal { max-width: 780px; margin: 0 auto; padding: 40px 22px 60px; line-height: 1.65; }
+  .legal h1 { font-size: 28px; margin-bottom: 4px; }
+  .legal h2 { font-size: 18px; margin: 28px 0 8px; }
+  .legal p, .legal li { color: #3a4a42; }
+  .legal ul { padding-left: 20px; }
+  .legal nav { display: flex; gap: 16px; margin-bottom: 28px; font-weight: 600; }
+</style></head>
+<body><main class="legal">
+  <nav><a href="/confidentialite">Confidentialité</a><a href="/conditions">Conditions d'utilisation</a><a href="/suppression-compte">Supprimer mon compte</a></nav>
+
+<% if (page === 'confidentialite') { %>
+  <h1>Politique de confidentialité</h1>
+  <p class="muted">Dernière mise à jour : <%= maj %></p>
+
+  <p>La présente politique explique comment <strong><%= societe %></strong> (« MATAMANI »), responsable du traitement,
+  collecte et utilise vos données personnelles lorsque vous utilisez l'application mobile et l'espace web MATAMANI,
+  conformément à la loi sénégalaise n° 2008-12 du 25 janvier 2008 sur la protection des données à caractère personnel.</p>
+
+  <h2>Données collectées</h2>
+  <ul>
+    <li><strong>Compte</strong> : nom, nom d'utilisateur, numéro de téléphone (vérifié par SMS), email facultatif, photo de profil facultative, mot de passe (enregistré sous forme chiffrée irréversible).</li>
+    <li><strong>Commandes et réservations</strong> : plats commandés, montants, adresse de livraison, notes, avis et réclamations.</li>
+    <li><strong>Position</strong> : la position du client au moment d'une commande en livraison, et la position du livreur pendant une livraison en cours, pour l'itinéraire et le suivi en direct. Aucune position n'est collectée en dehors de ces moments.</li>
+    <li><strong>Livreurs</strong> : véhicule, immatriculation et, pour les livreurs des entreprises partenaires, pièces justificatives (consultées uniquement par l'administration MATAMANI).</li>
+  </ul>
+
+  <h2>Utilisation</h2>
+  <p>Ces données servent uniquement à faire fonctionner le service : créer et sécuriser votre compte, transmettre vos commandes au restaurant,
+  permettre au livreur de vous trouver et de vous appeler, vous informer de l'avancement de vos commandes et traiter vos réclamations.
+  Elles ne sont ni vendues ni utilisées à des fins publicitaires.</p>
+
+  <h2>Destinataires</h2>
+  <ul>
+    <li>Le restaurant auquel vous passez commande, et son personnel (serveurs, livreurs) pour cette commande.</li>
+    <li>Notre prestataire d'envoi de SMS (DexNotify, Dakar), qui reçoit votre numéro pour vous envoyer le code de confirmation.</li>
+    <li>Notre hébergeur, qui stocke les données pour notre compte.</li>
+  </ul>
+
+  <h2>Durée de conservation</h2>
+  <p>Vos données sont conservées tant que votre compte est actif. Lorsque vous supprimez votre compte, votre nom, votre numéro,
+  votre email, votre photo et vos notifications sont effacés immédiatement ; l'historique des commandes est conservé sans lien avec votre identité,
+  pour les obligations comptables des restaurants.</p>
+
+  <h2>Vos droits</h2>
+  <p>Vous pouvez accéder à vos données, les rectifier depuis votre profil, et supprimer votre compte à tout moment depuis l'application
+  (Profil → Supprimer mon compte). Pour toute autre demande, ou pour vous opposer à un traitement, écrivez à
+  <a href="mailto:<%= contact %>"><%= contact %></a>. Vous pouvez aussi saisir la Commission de Protection des Données Personnelles (CDP) du Sénégal.</p>
+
+  <h2>Sécurité</h2>
+  <p>Les échanges sont chiffrés (HTTPS), les mots de passe sont chiffrés de façon irréversible, et l'accès aux données est limité
+  à ce dont chaque utilisateur a besoin.</p>
+
+<% } else if (page === 'conditions') { %>
+  <h1>Conditions d'utilisation</h1>
+  <p class="muted">Dernière mise à jour : <%= maj %></p>
+
+  <h2>Le service</h2>
+  <p>MATAMANI met en relation des clients et des restaurants au Sénégal pour la commande sur place, à emporter ou en livraison,
+  et la réservation de tables, de salles et d'événements. Les plats sont préparés et vendus par les restaurants, qui restent
+  responsables de leurs prix, de leurs menus et de la qualité de leurs produits.</p>
+
+  <h2>Votre compte</h2>
+  <p>Un compte est lié à un numéro de téléphone mobile sénégalais vérifié par SMS. Vous êtes responsable de la confidentialité
+  de votre mot de passe et des commandes passées depuis votre compte. Les informations fournies doivent être exactes.</p>
+
+  <h2>Commandes et paiement</h2>
+  <p>Les prix sont affichés en francs CFA (FCFA), toutes taxes comprises, frais de livraison indiqués avant validation.
+  Le paiement se fait selon les moyens proposés par le restaurant (espèces, mobile money, carte).
+  Une commande validée engage le client ; toute annulation dépend de l'état de préparation.</p>
+
+  <h2>Comportement</h2>
+  <p>Les avis et réclamations doivent être honnêtes et respectueux. Un compte utilisé de façon abusive (fausses commandes,
+  propos injurieux, fraude) peut être suspendu.</p>
+
+  <h2>Contact</h2>
+  <p><%= societe %> · <a href="mailto:<%= contact %>"><%= contact %></a></p>
+
+<% } else { %>
+  <h1>Supprimer votre compte MATAMANI</h1>
+  <p>Vous pouvez supprimer votre compte vous-même, à tout moment, depuis l'application :</p>
+  <ol>
+    <li>Ouvrez l'application MATAMANI et connectez-vous.</li>
+    <li>Allez dans <strong>Profil</strong>.</li>
+    <li>Touchez <strong>Supprimer mon compte</strong>, saisissez votre mot de passe et confirmez.</li>
+  </ol>
+  <p>Votre nom, votre numéro, votre email, votre photo et vos notifications sont effacés immédiatement, et vos réservations à venir annulées.
+  L'historique des commandes est conservé sans lien avec votre identité, pour la comptabilité des restaurants.</p>
+  <p>Vous n'avez plus accès à l'application ? Écrivez à <a href="mailto:<%= contact %>"><%= contact %></a> depuis l'adresse
+  ou en indiquant le numéro de téléphone de votre compte : la suppression est faite sous 30 jours.</p>
+<% } %>
+</main></body></html>

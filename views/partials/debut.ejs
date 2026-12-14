@@ -1,0 +1,21 @@
+<%- include('head') %>
+<body data-live="1" data-espace="<%= user && user.role %>" data-page="<%= page %>" data-media="<%= apiPublic %>">
+<div class="layout">
+<%- include('sidebar') %>
+<main class="main">
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:12px;min-width:0">
+      <button class="btn btn-ghost btn-ic burger" type="button" data-menu aria-label="Menu"><%- icon('menu') %></button>
+      <div style="min-width:0">
+        <h1><%= title %></h1>
+        <% if (typeof sousTitre !== 'undefined' && sousTitre) { %><div class="sous-titre"><%= sousTitre %></div><% } %>
+      </div>
+    </div>
+    <div class="topbar-droite">
+      <span class="live" id="live" title="Notifications en direct"><span class="live-point"></span><span class="txt">En direct</span></span>
+    </div>
+  </header>
+  <div class="content">
+    <% if (success && success.length) { %><div class="alert alert-success" role="status"><%- icon('check') %> <span><%= success[0] %></span></div><% } %>
+    <% if (error && error.length) { %><div class="alert alert-error" role="alert"><%- icon('x') %> <span><%= error[0] %></span></div><% } %>
+    <div class="bandeau" id="bandeau-nouveau"><span id="bandeau-texte">Du nouveau est arrivé</span><a class="btn btn-primary btn-sm" href="">Actualiser</a></div>

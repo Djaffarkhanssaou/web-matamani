@@ -1,0 +1,78 @@
+<%- include('../partials/head') %>
+<body>
+<div class="auth">
+  <section class="auth-visuel">
+    <a class="brand" href="/" style="padding:0">
+      <span class="brand-logo"><%- icon('logo', 22) %></span>
+      <span class="brand-nom">MATAMANI</span>
+    </a>
+    <div>
+      <h2>Rejoignez la plateforme culinaire du Sénégal.</h2>
+      <p>Présentez votre carte, recevez des commandes et des réservations, et faites grandir votre clientèle.</p>
+      <div class="auth-points">
+        <div class="auth-point"><span class="ic-rond"><%- icon('check') %></span> Inscription gratuite, validation rapide</div>
+        <div class="auth-point"><span class="ic-rond"><%- icon('equipe') %></span> Serveurs et livreurs rattachés à votre restaurant</div>
+        <div class="auth-point"><span class="ic-rond"><%- icon('statistiques') %></span> Statistiques de ventes en temps réel</div>
+      </div>
+    </div>
+    <div style="color:rgba(255,255,255,.55);font-size:12px">© <%= new Date().getFullYear() %> MATAMANI · Sénégal</div>
+    <div class="cercles"></div>
+  </section>
+
+  <section class="auth-form">
+    <div class="auth-box" style="max-width:520px">
+      <h1>Inscrire mon restaurant</h1>
+      <p class="sous">Votre établissement sera visible après validation par notre équipe.</p>
+      <% if (typeof error !== 'undefined' && error && error.length) { %><div class="alert alert-error"><%- icon('x') %> <span><%= error[0] %></span></div><% } %>
+
+      <form action="/auth/register" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="form-grid">
+          <div class="champ full">
+            <label for="nom">Nom du restaurant <span class="oblig">*</span></label>
+            <input class="input" id="nom" name="nom" required maxlength="100" value="<%= valeurs.nom || '' %>" placeholder="Le Couraya">
+          </div>
+          <div class="champ">
+            <label for="nom_utilisateur">Nom d'utilisateur <span class="oblig">*</span></label>
+            <input class="input" id="nom_utilisateur" name="nom_utilisateur" required pattern="[a-z0-9._\-]{3,30}" maxlength="30" autocapitalize="none" spellcheck="false" value="<%= valeurs.nom_utilisateur || '' %>" placeholder="lecouraya">
+            <div class="aide">Minuscules, chiffres, . _ - (3 à 30)</div>
+          </div>
+          <div class="champ">
+            <label for="telephone">Téléphone <span class="oblig">*</span></label>
+            <input class="input" id="telephone" name="telephone" type="tel" required maxlength="20" value="<%= valeurs.telephone || '' %>" placeholder="77 123 45 67">
+          </div>
+          <div class="champ full">
+            <label for="email">Email <span class="muted">(facultatif)</span></label>
+            <input class="input" id="email" name="email" type="email" maxlength="150" value="<%= valeurs.email || '' %>" placeholder="contact@restaurant.sn">
+          </div>
+          <div class="champ full">
+            <label for="adresse">Adresse</label>
+            <input class="input" id="adresse" name="adresse" maxlength="255" value="<%= valeurs.adresse || '' %>" placeholder="Rue Carnot, Plateau, Dakar">
+          </div>
+          <div class="champ full">
+            <label for="description">Présentation</label>
+            <textarea class="input" id="description" name="description" rows="2" maxlength="2000" placeholder="Cuisine, ambiance, spécialités..."><%= valeurs.description || '' %></textarea>
+          </div>
+          <div class="champ full">
+            <label>Logo ou photo</label>
+            <label class="fichier"><img class="apercu" data-apercu alt="" hidden><%- icon('upload') %> <span data-fichier-nom>Choisir une image (JPG, PNG, WEBP · 4 Mo max)</span><input type="file" name="logo" accept="image/jpeg,image/png,image/webp"></label>
+          </div>
+          <div class="champ">
+            <label for="password">Mot de passe <span class="oblig">*</span></label>
+            <input class="input" id="password" name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+            <div class="aide">8 caractères minimum, une lettre et un chiffre</div>
+          </div>
+          <div class="champ">
+            <label for="confirmPassword">Confirmation <span class="oblig">*</span></label>
+            <input class="input" id="confirmPassword" name="confirmPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+          </div>
+        </div>
+        <button class="btn btn-primary btn-bloc" type="submit" style="padding:13px;margin-top:18px">Envoyer ma demande</button>
+      </form>
+      <div class="auth-lien">Déjà inscrit ? <a href="/auth/login">Se connecter</a></div>
+    </div>
+  </section>
+</div>
+<script src="/js/app.js"></script>
+</body>
+</html>

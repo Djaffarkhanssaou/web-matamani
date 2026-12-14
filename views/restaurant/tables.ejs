@@ -1,0 +1,52 @@
+<%- include('../partials/debut', { sousTitre: 'Les clients choisissent leur table au moment de commander sur place' }) %>
+<% const libs = { libre: 'Libre', occupee: 'Occupée', reservee: 'Réservée' }; %>
+<div class="stats">
+  <div class="stat"><div class="stat-ic t-vert"><%- icon('tables', 22) %></div><div><div class="stat-val"><%= tables.filter(t => t.statut === 'libre').length %></div><div class="stat-lbl">Tables libres</div></div></div>
+  <div class="stat"><div class="stat-ic t-orange"><%- icon('clients', 22) %></div><div><div class="stat-val"><%= tables.filter(t => t.statut === 'occupee').length %></div><div class="stat-lbl">Occupées</div></div></div>
+  <div class="stat"><div class="stat-ic t-bleu"><%- icon('reservations', 22) %></div><div><div class="stat-val"><%= tables.filter(t => t.statut === 'reservee').length %></div><div class="stat-lbl">Réservées</div></div></div>
+  <div class="stat"><div class="stat-ic t-violet"><%- icon('equipe', 22) %></div><div><div class="stat-val"><%= tables.reduce((s, t) => s + t.capacite, 0) %></div><div class="stat-lbl">Places au total</div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-hd"><h3>Plan de salle</h3><button class="btn btn-primary btn-sm" type="button" data-open="modal-table"><%- icon('plus', 14) %> Ajouter une table</button></div>
+  <div class="card-bd">
+    <% if (!tables.length) { %>
+      <div class="vide"><div class="vide-ic"><%- icon('tables', 26) %></div><h4>Aucune table</h4><p>Ajoutez vos tables pour que les clients puissent indiquer où ils sont installés.</p></div>
+    <% } else { %>
+    <div class="salle">
+      <% tables.forEach(t => { %>
+        <div class="table-salle <%= t.statut %>">
+          <div class="num-table"><%= t.numero %></div>
+          <div class="muted fs-12"><%= t.capacite %> places · <%= libs[t.statut] %></div>
+          <% if (t.commande_en_cours) { %><a href="#" class="badge b-orange plain" style="margin-top:8px" data-commande="<%= t.commande_en_cours %>">Commande #<%= t.commande_en_cours %></a><% } %>
+          <form action="/restaurant/tables/<%= t.id %>/statut" method="POST" style="margin-top:12px">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <select class="input" name="statut" style="padding:7px 10px;font-size:12.5px" data-auto-submit>
+              <% Object.entries(libs).forEach(([v, l]) => { %><option value="<%= v %>" <%= t.statut === v ? 'selected' : '' %>><%= l %></option><% }) %>
+            </select>
+          </form>
+          <form action="/restaurant/tables/<%= t.id %>/supprimer" method="POST" data-confirm="Supprimer <%= t.numero %> ?" style="margin-top:8px">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-sm" type="submit" style="width:100%"><%- icon('trash', 14) %> Retirer</button>
+          </form>
+        </div>
+      <% }) %>
+    </div>
+    <% } %>
+  </div>
+</div>
+
+<div class="modal" id="modal-table" role="dialog" aria-modal="true">
+  <div class="modal-box" style="max-width:440px">
+    <form method="POST" action="/restaurant/tables">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="modal-hd"><h3>Nouvelle table</h3><button class="btn btn-ghost btn-ic" type="button" data-close><%- icon('x') %></button></div>
+      <div class="modal-bd form-grid">
+        <div class="champ"><label>Nom ou numéro</label><input class="input" name="numero" required maxlength="50" placeholder="Table 7"></div>
+        <div class="champ"><label>Places</label><input class="input" name="capacite" type="number" min="1" max="100" value="4" required></div>
+      </div>
+      <div class="modal-ft"><button class="btn btn-ghost" type="button" data-close>Annuler</button><button class="btn btn-primary" type="submit">Ajouter</button></div>
+    </form>
+  </div>
+</div>
+<%- include('../partials/modal-commande') %>
+<%- include('../partials/fin') %>

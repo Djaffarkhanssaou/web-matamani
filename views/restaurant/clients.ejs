@@ -1,0 +1,26 @@
+<%- include('../partials/debut', { sousTitre: 'Clients ayant commandé dans votre restaurant' }) %>
+<div class="card">
+  <div class="card-hd">
+    <h3><%= clients.length %> client<%= clients.length > 1 ? 's' : '' %></h3>
+    <div class="input-ic recherche"><%- icon('search', 16) %><input class="input" type="search" placeholder="Nom ou téléphone..." data-filtre="liste-clients"></div>
+  </div>
+  <% if (!clients.length) { %>
+    <div class="vide"><div class="vide-ic"><%- icon('clients', 26) %></div><h4>Pas encore de clients</h4></div>
+  <% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Client</th><th>Téléphone</th><th>Commandes</th><th>Total dépensé</th><th>Dernière commande</th></tr></thead>
+    <tbody id="liste-clients">
+    <% clients.forEach(c => { %>
+      <tr data-ligne>
+        <td><div class="cell-user"><% if (c.avatar) { %><img class="avatar" src="<%= media(c.avatar) %>" alt=""><% } else { %><span class="avatar"><%= initiales(c.nom) %></span><% } %><div><div class="nom"><%= c.nom %></div><% if (c.email) { %><div class="sous"><%= c.email %></div><% } %></div></div></td>
+        <td><a class="btn btn-ghost btn-sm" href="tel:<%= String(c.telephone || '').replace(/\s+/g, '') %>"><%- icon('phone', 14) %> <%= c.telephone %></a></td>
+        <td><span class="badge plain b-info"><%= c.nb_commandes %></span></td>
+        <td class="num"><%= fcfa(c.total_depense) %></td>
+        <td class="muted"><%= dateFr(c.derniere_commande) %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+<%- include('../partials/fin') %>

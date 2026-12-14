@@ -1,0 +1,78 @@
+<%- include('../partials/debut', { sousTitre: 'Contrôle des documents d\'un livreur partenaire' }) %>
+<%
+  const l = livreur;
+  const vehicules = { moto: 'Moto', velo: 'Vélo', voiture: 'Voiture', tricycle: 'Tricycle' };
+  const verifs = { a_completer: ['Documents à envoyer', 'b-gris'], en_attente: ['À vérifier', 'b-alerte'], verifie: ['Vérifié', 'b-succes'], refuse: ['Refusé', 'b-danger'] };
+  const vf = verifs[l.verification] || [l.verification || '—', 'b-gris'];
+  const docs = [
+    ['piece', 'Pièce de matricule', 'Carte professionnelle, permis ou pièce d\'identité'],
+    ['plaque', 'Plaque d\'immatriculation', 'Photo de la plaque du véhicule'],
+    ['vehicule', 'Véhicule', 'Photo du véhicule utilisé'],
+  ];
+  const fournis = l.docs_fournis || {};
+  const complet = fournis.piece && fournis.plaque && fournis.vehicule && l.matricule;
+%>
+<div class="filtres">
+  <a class="btn btn-ghost" href="/admin/entreprises">← Entreprises de livraison</a>
+</div>
+
+<div class="grille g-21">
+  <div class="card" style="margin:0">
+    <div class="card-hd"><h3><%- icon('fichier') %> Documents</h3></div>
+    <div class="card-bd">
+      <div class="grille g-3">
+      <% docs.forEach(([type, titre, aide]) => { const url = `/admin/livreurs/${l.id}/documents/${type}`; %>
+        <div>
+          <div class="fw-6"><%= titre %></div>
+          <div class="fs-12 muted" style="margin-bottom:8px"><%= aide %></div>
+          <% if (!fournis[type]) { %>
+            <div class="vide" style="padding:24px 8px"><div class="vide-ic"><%- icon('fichier', 22) %></div><p>Non fourni</p></div>
+          <% } else { %>
+            <a href="<%= url %>" target="_blank" rel="noopener" title="Ouvrir en grand" style="display:block;border:1px solid var(--bord, #e5e7eb);border-radius:10px;overflow:hidden;background:#f8fafc">
+              <img src="<%= url %>" alt="<%= titre %>" data-doc style="display:block;width:100%;height:180px;object-fit:cover">
+            </a>
+            <a class="fs-12" href="<%= url %>" target="_blank" rel="noopener">Ouvrir le document</a>
+          <% } %>
+        </div>
+      <% }) %>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card" style="margin:0 0 18px">
+      <div class="card-hd"><h3><%- icon('user') %> Livreur</h3><span class="badge <%= vf[1] %>"><%= vf[0] %></span></div>
+      <div class="card-bd" style="display:grid;gap:10px">
+        <div class="cell-user"><% if (l.avatar) { %><img class="avatar" src="<%= media(l.avatar) %>" alt=""><% } else { %><span class="avatar"><%= initiales(l.nom) %></span><% } %><div><div class="nom fw-6"><%= l.nom %></div><div class="sous">@<%= l.nom_utilisateur %></div></div></div>
+        <div><span class="muted">Entreprise :</span> <%= l.entreprise_nom %></div>
+        <div><span class="muted">Téléphone :</span> <%= l.telephone %></div>
+        <% if (l.email) { %><div><span class="muted">Email :</span> <%= l.email %></div><% } %>
+        <div><span class="muted">Matricule :</span> <strong><%= l.matricule || 'non renseigné' %></strong></div>
+        <div><span class="muted">Véhicule :</span> <%= vehicules[l.vehicule] || l.vehicule %></div>
+        <div><span class="muted">Immatriculation :</span> <strong><%= l.immatriculation || 'non renseignée' %></strong></div>
+        <% if (l.verification === 'refuse' && l.motif_refus) { %><div class="fs-12"><span class="muted">Motif du dernier refus :</span> <%= l.motif_refus %></div><% } %>
+        <% if (l.verifie_at && (l.verification === 'verifie' || l.verification === 'refuse')) { %><div class="fs-12 muted">Décision du <%= new Date(l.verifie_at).toLocaleString('fr-FR', { timeZone: 'Africa/Dakar' }) %></div><% } %>
+      </div>
+    </div>
+
+    <div class="card" style="margin:0">
+      <div class="card-hd"><h3><%- icon('check') %> Décision</h3></div>
+      <div class="card-bd" style="display:grid;gap:14px">
+        <% if (!complet) { %><p class="muted fs-12" style="margin:0">Le livreur n'a pas encore envoyé toutes ses informations depuis l'application : la validation n'est pas possible.</p><% } %>
+        <% if (l.verification !== 'verifie' && complet) { %>
+        <form method="POST" action="/admin/livreurs/<%= l.id %>/verification" data-confirm="Valider <%= l.nom %> ? Il pourra prendre des livraisons.">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="statut" value="verifie">
+          <button class="btn btn-succes" type="submit" style="width:100%"><%- icon('check', 16) %> Valider les documents</button>
+        </form>
+        <% } %>
+        <form method="POST" action="/admin/livreurs/<%= l.id %>/verification" style="display:grid;gap:8px">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="statut" value="refuse">
+          <div class="champ"><label>Motif du refus</label><textarea class="input" name="motif" required minlength="3" maxlength="255" rows="3" placeholder="Ex. : la photo de la plaque est floue"></textarea>
+            <div class="aide"><%= l.verification === 'verifie' ? 'Refuser retire la vérification : le livreur ne pourra plus prendre de commandes.' : 'Le livreur reçoit le motif et peut renvoyer ses documents.' %></div></div>
+          <button class="btn btn-danger" type="submit"><%- icon('x', 16) %> Refuser</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('../partials/fin') %>

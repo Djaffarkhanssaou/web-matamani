@@ -1,0 +1,30 @@
+<% const roles = { admin: ['Admin', 'b-violet'], restaurant: ['Restaurant', 'b-orange'], client: ['Client', 'b-info'], livreur: ['Livreur', 'b-succes'], serveur: ['Serveur', 'b-alerte'] }; %>
+<div class="card">
+  <div class="card-hd"><h3><%= liste.length %> compte<%= liste.length > 1 ? 's' : '' %></h3><div class="input-ic recherche"><%- icon('search', 16) %><input class="input" type="search" placeholder="Nom, identifiant, téléphone..." data-filtre="liste-users"></div></div>
+  <% if (!liste.length) { %><div class="vide"><div class="vide-ic"><%- icon('utilisateurs', 26) %></div><h4>Aucun compte</h4></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Utilisateur</th><th>Rôle</th><th>Contact</th><th>Restaurant</th><th>Inscrit le</th><th>Statut</th><th></th></tr></thead>
+    <tbody id="liste-users">
+    <% liste.forEach(u => { const ro = roles[u.role] || [u.role, 'b-gris'], st = statutCompte(u.statut); %>
+      <tr data-ligne>
+        <td><div class="cell-user"><% if (u.avatar) { %><img class="avatar" src="<%= media(u.avatar) %>" alt=""><% } else { %><span class="avatar"><%= initiales(u.nom) %></span><% } %><div><div class="nom"><%= u.nom %></div><div class="sous">@<%= u.nom_utilisateur %></div></div></div></td>
+        <td><span class="badge plain <%= ro[1] %>"><%= ro[0] %></span></td>
+        <td><div><%= u.telephone %></div><% if (u.email) { %><div class="fs-12 muted"><%= u.email %></div><% } %></td>
+        <td class="fs-12"><%= u.restaurant_nom || '—' %></td>
+        <td class="muted fs-12"><%= dateFr(u.created_at, false) %></td>
+        <td><span class="badge <%= st[1] %>"><%= st[0] %></span></td>
+        <td>
+          <% if (u.role !== 'admin') { %>
+          <form action="/admin/utilisateurs/<%= u.id %>/statut" method="POST" class="inline" data-confirm="<%= u.statut === 'actif' ? 'Suspendre ' + u.nom + ' ? Sa session sera fermée.' : '' %>">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="retour" value="<%= retourListe %>">
+            <input type="hidden" name="statut" value="<%= u.statut === 'actif' ? 'suspendu' : 'actif' %>">
+            <button class="btn btn-sm <%= u.statut === 'actif' ? 'btn-ghost' : 'btn-succes' %>" type="submit"><%= u.statut === 'actif' ? 'Suspendre' : 'Activer' %></button>
+          </form>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>

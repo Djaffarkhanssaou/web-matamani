@@ -1,0 +1,66 @@
+<%- include('../partials/debut', { sousTitre: 'Les codes promo sont appliqués automatiquement au moment de la commande' }) %>
+<%
+  const libs = { pourcentage: 'Pourcentage', montant_fixe: 'Montant fixe', gratuit: 'Offert', code_promo: 'Code promo' };
+  const st = { active: ['Active', 'b-succes'], inactive: ['Inactive', 'b-gris'], expiree: ['Expirée', 'b-danger'] };
+  const aujourdhui = new Date().toISOString().slice(0, 10);
+%>
+<div class="filtres">
+  <span class="muted"><%= promotions.length %> promotion<%= promotions.length > 1 ? 's' : '' %></span>
+  <button class="btn btn-primary" type="button" data-open="modal-promo"><%- icon('plus') %> Nouvelle promotion</button>
+</div>
+
+<div class="card">
+  <% if (!promotions.length) { %>
+    <div class="vide"><div class="vide-ic"><%- icon('promotions', 26) %></div><h4>Aucune promotion</h4><p>Une réduction bien placée fait revenir vos clients.</p></div>
+  <% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Promotion</th><th>Réduction</th><th>Code</th><th>Période</th><th>Utilisations</th><th>Statut</th><th></th></tr></thead>
+    <tbody>
+    <% promotions.forEach(p => { const s = st[p.statut] || [p.statut, 'b-gris']; %>
+      <tr>
+        <td><div class="fw-6"><%= p.titre %></div><div class="fs-12 muted"><%= libs[p.type] %><%= p.commande_min > 0 ? ' · dès ' + fcfa(p.commande_min) : '' %><%= p.menu_nom ? ' · ' + p.menu_nom : '' %></div></td>
+        <td class="num"><%= p.type === 'pourcentage' ? Number(p.valeur) + ' %' : p.type === 'montant_fixe' ? fcfa(p.valeur) : '—' %></td>
+        <td><% if (p.code_promo) { %><span class="badge plain b-orange" style="font-family:monospace;letter-spacing:.05em"><%= p.code_promo %></span><% } else { %><span class="muted">—</span><% } %></td>
+        <td class="fs-12"><%= dateFr(p.date_debut, false) %> → <%= dateFr(p.date_fin, false) %></td>
+        <td><%= p.nb_utilisations %><%= p.limite_utilisations ? ' / ' + p.limite_utilisations : '' %></td>
+        <td><span class="badge <%= s[1] %>"><%= s[0] %></span></td>
+        <td>
+          <div class="actions">
+            <form action="/restaurant/promotions/<%= p.id %>/statut" method="POST" class="inline">
+              <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="statut" value="<%= p.statut === 'active' ? 'inactive' : 'active' %>">
+              <button class="btn btn-ghost btn-sm" type="submit"><%= p.statut === 'active' ? 'Désactiver' : 'Activer' %></button>
+            </form>
+            <form action="/restaurant/promotions/<%= p.id %>/supprimer" method="POST" class="inline" data-confirm="Supprimer cette promotion ?">
+              <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger btn-sm btn-ic" type="submit"><%- icon('trash', 14) %></button>
+            </form>
+          </div>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+
+<div class="modal" id="modal-promo" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <form method="POST" action="/restaurant/promotions">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="modal-hd"><h3>Nouvelle promotion</h3><button class="btn btn-ghost btn-ic" type="button" data-close><%- icon('x') %></button></div>
+      <div class="modal-bd form-grid">
+        <div class="champ full"><label>Titre <span class="oblig">*</span></label><input class="input" name="titre" required maxlength="200" placeholder="10% sur votre première commande"></div>
+        <div class="champ"><label>Type</label><select class="input" name="type"><% Object.entries(libs).forEach(([v, l]) => { %><option value="<%= v %>"><%= l %></option><% }) %></select></div>
+        <div class="champ"><label>Valeur <span class="oblig">*</span></label><input class="input" type="number" name="valeur" min="0" step="1" required placeholder="10"><div class="aide">% ou FCFA selon le type</div></div>
+        <div class="champ"><label>Code promo</label><input class="input" name="code_promo" maxlength="50" style="text-transform:uppercase" placeholder="BIENVENUE"><div class="aide">Laissez vide pour un code généré</div></div>
+        <div class="champ"><label>Commande minimum (FCFA)</label><input class="input" type="number" name="commande_min" min="0" value="0"></div>
+        <div class="champ"><label>Début <span class="oblig">*</span></label><input class="input" type="date" name="date_debut" required value="<%= aujourdhui %>"></div>
+        <div class="champ"><label>Fin <span class="oblig">*</span></label><input class="input" type="date" name="date_fin" required></div>
+        <div class="champ"><label>Plat concerné</label><select class="input" name="menu_id"><option value="">Toute la carte</option><% menus.forEach(m => { %><option value="<%= m.id %>"><%= m.nom %></option><% }) %></select></div>
+        <div class="champ"><label>Limite d'utilisations</label><input class="input" type="number" name="limite_utilisations" min="1" placeholder="Illimité"></div>
+        <div class="champ full"><label>Description</label><textarea class="input" name="description" rows="2" maxlength="1000"></textarea></div>
+      </div>
+      <div class="modal-ft"><button class="btn btn-ghost" type="button" data-close>Annuler</button><button class="btn btn-primary" type="submit">Créer</button></div>
+    </form>
+  </div>
+</div>
+<%- include('../partials/fin') %>

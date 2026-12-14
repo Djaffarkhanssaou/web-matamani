@@ -1,0 +1,20 @@
+<%
+  // Graphique en barres sur 14 jours : donnees = [{ jour, commandes, ventes }], champ = 'ventes' | 'commandes'
+  const jours = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(); d.setUTCDate(d.getUTCDate() - i);
+    jours.push(d.toISOString().slice(0, 10));
+  }
+  const parJour = {};
+  (donnees || []).forEach(x => { parJour[String(x.jour).slice(0, 10)] = Number(x[champ]) || 0; });
+  const valeurs = jours.map(j => parJour[j] || 0);
+  const max = Math.max(1, ...valeurs);
+%>
+<div class="barres">
+  <% jours.forEach((j, i) => { const v = valeurs[i]; %>
+    <div class="barre">
+      <div class="b" style="height:<%= Math.max(2, Math.round((v / max) * 100)) %>%" data-v="<%= champ === 'ventes' ? fcfa(v) : v + ' commande' + (v > 1 ? 's' : '') %>"></div>
+      <span class="j"><%= j.slice(8, 10) %></span>
+    </div>
+  <% }) %>
+</div>

@@ -1,0 +1,104 @@
+<%- include('../partials/debut', { sousTitre: 'Sociétés partenaires qui livrent pour les restaurants sans livreur propre' }) %>
+<%
+  const vehicules = { moto: 'Moto', velo: 'Vélo', voiture: 'Voiture', tricycle: 'Tricycle' };
+  const verifs = { a_completer: ['Documents à envoyer', 'b-gris'], en_attente: ['À vérifier', 'b-alerte'], verifie: ['Vérifié', 'b-succes'], refuse: ['Refusé', 'b-danger'] };
+  const aVerifier = livreurs.filter(l => l.verification === 'en_attente').length;
+%>
+<div class="filtres">
+  <span class="muted"><%= entreprises.length %> entreprise<%= entreprises.length > 1 ? 's' : '' %> · <%= livreurs.length %> livreur<%= livreurs.length > 1 ? 's' : '' %> partenaire<%= livreurs.length > 1 ? 's' : '' %><% if (aVerifier) { %> · <strong><%= aVerifier %> à vérifier</strong><% } %></span>
+  <button class="btn btn-primary" type="button" data-open="modal-entreprise"><%- icon('plus') %> Ajouter une entreprise</button>
+</div>
+
+<div class="card">
+  <div class="card-hd"><h3><%- icon('entreprises') %> Entreprises</h3></div>
+  <% if (!entreprises.length) { %>
+    <div class="vide"><div class="vide-ic"><%- icon('entreprises', 26) %></div><h4>Aucune entreprise de livraison</h4><p>Ajoutez une société partenaire, puis créez les comptes de ses livreurs.</p></div>
+  <% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Entreprise</th><th>Contact</th><th>Livreurs</th><th>Livraisons</th><th>Statut</th><th></th></tr></thead>
+    <tbody>
+    <% entreprises.forEach(e => { const st = statutCompte(e.statut); %>
+      <tr>
+        <td><div class="nom fw-6"><%= e.nom %></div><% if (e.adresse) { %><div class="fs-12 muted"><%= e.adresse %></div><% } %></td>
+        <td><%= e.telephone %><% if (e.email) { %><div class="fs-12 muted"><%= e.email %></div><% } %></td>
+        <td><%= e.nb_livreurs %></td>
+        <td><%= e.nb_livraisons %></td>
+        <td><span class="badge <%= st[1] %>"><%= st[0] %></span></td>
+        <td style="white-space:nowrap;text-align:right">
+          <% if (e.statut === 'actif') { %>
+            <button class="btn btn-ghost btn-sm" type="button" data-open="modal-livreur" data-action="/admin/entreprises/<%= e.id %>/livreurs" data-valeurs='<%= JSON.stringify({ entreprise_nom: e.nom }) %>'><%- icon('plus', 14) %> Livreur</button>
+          <% } %>
+          <form action="/admin/entreprises/<%= e.id %>/statut" method="POST" class="inline" data-confirm="<%= e.statut === 'actif' ? 'Suspendre ' + e.nom + ' ? Ses livreurs seront déconnectés et ne pourront plus se connecter.' : '' %>">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="statut" value="<%= e.statut === 'actif' ? 'suspendu' : 'actif' %>">
+            <button class="btn btn-sm <%= e.statut === 'actif' ? 'btn-ghost' : 'btn-succes' %>" type="submit"><%= e.statut === 'actif' ? 'Suspendre' : 'Réactiver' %></button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+
+<div class="card">
+  <div class="card-hd"><h3><%- icon('livreurs') %> Livreurs partenaires</h3><div class="input-ic recherche"><%- icon('search', 16) %><input class="input" type="search" placeholder="Rechercher..." data-filtre="liste-partenaires"></div></div>
+  <% if (!livreurs.length) { %>
+    <div class="vide"><div class="vide-ic"><%- icon('livreurs', 26) %></div><h4>Aucun livreur partenaire</h4><p>Utilisez le bouton « Livreur » d'une entreprise pour créer un compte.</p></div>
+  <% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Livreur</th><th>Entreprise</th><th>Véhicule</th><th>Matricule</th><th>Livraisons</th><th>Vérification</th><th>Compte</th><th></th></tr></thead>
+    <tbody id="liste-partenaires">
+    <% livreurs.slice().sort((a, b) => (a.verification === 'en_attente' ? 0 : 1) - (b.verification === 'en_attente' ? 0 : 1)).forEach(l => { const vf = verifs[l.verification] || [l.verification || '—', 'b-gris'], st = statutCompte(l.statut); %>
+      <tr data-ligne>
+        <td><div class="cell-user"><% if (l.avatar) { %><img class="avatar" src="<%= media(l.avatar) %>" alt=""><% } else { %><span class="avatar"><%= initiales(l.nom) %></span><% } %><div><div class="nom"><%= l.nom %></div><div class="sous"><%= l.telephone %></div></div></div></td>
+        <td><%= l.entreprise_nom %></td>
+        <td><%= vehicules[l.vehicule] || l.vehicule %><% if (l.immatriculation) { %><div class="fs-12 muted"><%= l.immatriculation %></div><% } %></td>
+        <td><%= l.matricule || '—' %></td>
+        <td><%= l.total_livraisons %></td>
+        <td><span class="badge <%= vf[1] %>"><%= vf[0] %></span></td>
+        <td><span class="badge <%= st[1] %>"><%= st[0] %></span></td>
+        <td><a class="btn btn-sm <%= l.verification === 'en_attente' ? 'btn-primary' : 'btn-ghost' %>" href="/admin/livreurs/<%= l.id %>/verification"><%- icon('eye', 14) %> <%= l.verification === 'en_attente' ? 'Vérifier' : 'Voir' %></a></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+
+<div class="modal" id="modal-entreprise" role="dialog" aria-modal="true">
+  <div class="modal-box" style="max-width:520px">
+    <form method="POST" action="/admin/entreprises">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="modal-hd"><h3>Nouvelle entreprise de livraison</h3><button class="btn btn-ghost btn-ic" type="button" data-close aria-label="Fermer"><%- icon('x') %></button></div>
+      <div class="modal-bd form-grid">
+        <div class="champ full"><label>Nom de l'entreprise</label><input class="input" name="nom" required minlength="2" maxlength="150" placeholder="Dakar Express Livraison"></div>
+        <div class="champ"><label>Téléphone</label><input class="input" name="telephone" type="tel" required placeholder="+221 77 123 45 67"></div>
+        <div class="champ"><label>Email (facultatif)</label><input class="input" name="email" type="email" maxlength="150"></div>
+        <div class="champ full"><label>Adresse (facultatif)</label><input class="input" name="adresse" maxlength="255" placeholder="Rue 10, Médina, Dakar"></div>
+      </div>
+      <div class="modal-ft"><button class="btn btn-ghost" type="button" data-close>Annuler</button><button class="btn btn-primary" type="submit">Ajouter</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="modal-livreur" role="dialog" aria-modal="true">
+  <div class="modal-box" style="max-width:560px">
+    <form method="POST" action="/admin/entreprises">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="modal-hd"><h3>Nouveau livreur · <span data-texte="entreprise_nom"></span></h3><button class="btn btn-ghost btn-ic" type="button" data-close aria-label="Fermer"><%- icon('x') %></button></div>
+      <div class="modal-bd form-grid">
+        <div class="champ full"><label>Nom complet</label><input class="input" name="nom" required minlength="2" maxlength="100"></div>
+        <div class="champ"><label>Nom d'utilisateur</label><input class="input" name="nom_utilisateur" required minlength="3" maxlength="30" pattern="[a-z0-9._\-]{3,30}" placeholder="aliou.diop"></div>
+        <div class="champ"><label>Téléphone mobile</label><input class="input" name="telephone" type="tel" required placeholder="+221 77 123 45 67"></div>
+        <div class="champ"><label>Email (facultatif)</label><input class="input" name="email" type="email" maxlength="150"></div>
+        <div class="champ"><label>Mot de passe provisoire</label><input class="input" name="mot_de_passe" type="text" required minlength="8" autocomplete="off"><div class="aide">Le livreur devra le changer à sa première connexion.</div></div>
+        <div class="champ"><label>Véhicule</label><select class="input" name="vehicule"><% Object.entries(vehicules).forEach(([k, lib]) => { %><option value="<%= k %>"><%= lib %></option><% }) %></select></div>
+        <div class="champ"><label>Immatriculation (facultatif)</label><input class="input" name="immatriculation" maxlength="50" placeholder="DK-1234-AB"></div>
+        <div class="champ full aide">Le livreur pourra se connecter dans l'application, mais ne prendra des commandes qu'après l'envoi de ses documents et leur vérification ici.</div>
+      </div>
+      <div class="modal-ft"><button class="btn btn-ghost" type="button" data-close>Annuler</button><button class="btn btn-primary" type="submit">Créer le compte</button></div>
+    </form>
+  </div>
+</div>
+<%- include('../partials/fin') %>

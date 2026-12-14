@@ -1,0 +1,62 @@
+<%- include('../partials/debut', { sousTitre: menus.length + ' plat' + (menus.length > 1 ? 's' : '') + ' sur votre carte' }) %>
+<% const liste = filtre ? menus.filter(m => m.categorie === filtre) : menus; %>
+
+<div class="filtres">
+  <div class="chips">
+    <a class="chip <%= !filtre ? 'on' : '' %>" href="/restaurant/menus">Tout</a>
+    <% categories.forEach(c => { const n = menus.filter(m => m.categorie === c).length; if (n) { %>
+      <a class="chip <%= filtre === c ? 'on' : '' %>" href="/restaurant/menus?categorie=<%= encodeURIComponent(c) %>"><%= c %> · <%= n %></a>
+    <% } }) %>
+  </div>
+  <button class="btn btn-primary" type="button" data-open="modal-plat" data-action="/restaurant/menus" data-valeurs='{"nom":"","description":"","prix":"","categorie":"Plats"}'><%- icon('plus') %> Ajouter un plat</button>
+</div>
+
+<% if (!liste.length) { %>
+  <div class="card"><div class="vide"><div class="vide-ic"><%- icon('menus', 26) %></div><h4>Votre carte est vide</h4><p>Ajoutez vos premiers plats pour recevoir des commandes.</p></div></div>
+<% } else { %>
+<div class="plats">
+  <% liste.forEach(m => { const inactif = m.statut === 'inactif'; %>
+    <article class="plat <%= inactif ? 'inactif' : '' %>">
+      <div class="plat-img">
+        <% if (m.image) { %><img src="<%= media(m.image) %>" alt="<%= m.nom %>" loading="lazy"><% } else { %><%- icon('menus', 40) %><% } %>
+        <span class="badge <%= inactif ? 'b-danger' : 'b-succes' %>"><%= inactif ? 'Indisponible' : 'Disponible' %></span>
+      </div>
+      <div class="plat-bd">
+        <div class="fs-12 muted fw-6"><%= m.categorie %></div>
+        <h4><%= m.nom %></h4>
+        <p><%= m.description || '' %><% if (inactif && m.raison_indisponible) { %><br><em><%= m.raison_indisponible %></em><% } %></p>
+        <div class="plat-prix"><%= fcfa(m.prix) %></div>
+      </div>
+      <div class="plat-ft">
+        <button class="btn btn-ghost btn-sm" type="button" data-open="modal-plat" data-action="/restaurant/menus/<%= m.id %>/modifier"
+          data-valeurs="<%= JSON.stringify({ nom: m.nom, description: m.description || '', prix: m.prix, categorie: m.categorie }) %>"><%- icon('edit', 14) %> Modifier</button>
+        <form action="/restaurant/menus/<%= m.id %>/disponibilite" method="POST" class="inline">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="statut" value="<%= inactif ? 'actif' : 'inactif' %>">
+          <button class="btn btn-sm <%= inactif ? 'btn-succes' : 'btn-ghost' %>" type="submit"><%= inactif ? 'Rendre disponible' : 'Épuisé' %></button>
+        </form>
+        <form action="/restaurant/menus/<%= m.id %>/supprimer" method="POST" class="inline" data-confirm="Supprimer « <%= m.nom %> » de la carte ?" style="margin-left:auto">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger btn-sm btn-ic" type="submit" title="Supprimer"><%- icon('trash', 14) %></button>
+        </form>
+      </div>
+    </article>
+  <% }) %>
+</div>
+<% } %>
+
+<div class="modal" id="modal-plat" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <form method="POST" action="/restaurant/menus" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="modal-hd"><h3>Plat</h3><button class="btn btn-ghost btn-ic" type="button" data-close><%- icon('x') %></button></div>
+      <div class="modal-bd form-grid">
+        <div class="champ full"><label>Nom du plat <span class="oblig">*</span></label><input class="input" name="nom" required maxlength="150"></div>
+        <div class="champ"><label>Catégorie <span class="oblig">*</span></label><select class="input" name="categorie" required><% categories.forEach(c => { %><option value="<%= c %>"><%= c %></option><% }) %></select></div>
+        <div class="champ"><label>Prix (FCFA) <span class="oblig">*</span></label><input class="input" name="prix" type="number" min="1" step="1" required></div>
+        <div class="champ full"><label>Description</label><textarea class="input" name="description" rows="2" maxlength="1000"></textarea></div>
+        <div class="champ full"><label>Photo</label><label class="fichier"><img class="apercu" data-apercu alt="" hidden><%- icon('upload') %> <span data-fichier-nom>Choisir une photo (4 Mo max)</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label></div>
+      </div>
+      <div class="modal-ft"><button class="btn btn-ghost" type="button" data-close>Annuler</button><button class="btn btn-primary" type="submit">Enregistrer</button></div>
+    </form>
+  </div>
+</div>
+<%- include('../partials/fin') %>

@@ -1,0 +1,65 @@
+<%- include('../partials/debut', { sousTitre: 'Cliquez sur une commande pour voir le détail, appeler le client ou l\'envoyer à un serveur' }) %>
+<%
+  const statuts = [['toutes', 'Toutes'], ['en_preparation', 'Nouvelles'], ['confirmee', 'Confirmées'], ['en_route', 'En route'], ['servie', 'Servies'], ['livree', 'Terminées'], ['annulee', 'Annulées']];
+  const types = [['tous', 'Tous types'], ['sur_place', 'Sur place'], ['livraison', 'Livraison'], ['a_emporter', 'À emporter']];
+  const lien = (s, t) => `/restaurant/commandes?statut=${s}&type=${t}`;
+%>
+<div class="filtres">
+  <div class="chips"><% statuts.forEach(([v, l]) => { %><a class="chip <%= filterStatut === v ? 'on' : '' %>" href="<%= lien(v, filterType) %>"><%= l %></a><% }) %></div>
+  <div class="chips"><% types.forEach(([v, l]) => { %><a class="chip <%= filterType === v ? 'on' : '' %>" href="<%= lien(filterStatut, v) %>"><%= l %></a><% }) %></div>
+</div>
+
+<div class="card">
+  <div class="card-hd">
+    <h3><%= commandes.length %> commande<%= commandes.length > 1 ? 's' : '' %></h3>
+    <div class="input-ic recherche"><%- icon('search', 16) %><input class="input" type="search" placeholder="Rechercher un client, une table..." data-filtre="liste-commandes"></div>
+  </div>
+  <% if (!commandes.length) { %>
+    <div class="vide"><div class="vide-ic"><%- icon('commandes', 26) %></div><h4>Aucune commande</h4><p>Aucune commande ne correspond à ces filtres.</p></div>
+  <% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Commande</th><th>Client</th><th>Type</th><th>Articles</th><th>Montant</th><th>Statut</th><th>Prise en charge</th><th></th></tr></thead>
+    <tbody id="liste-commandes">
+    <% commandes.forEach(c => { const st = statutCommande(c.statut), ty = typeCommande(c.type); %>
+      <tr class="cliquable" data-ligne data-commande="<%= c.id %>">
+        <td><div class="fw-6">#<%= c.id %></div><div class="fs-12 muted"><%= dateFr(c.created_at) %></div></td>
+        <td>
+          <div class="cell-user">
+            <% if (c.client_avatar) { %><img class="avatar" src="<%= media(c.client_avatar) %>" alt=""><% } else { %><span class="avatar"><%= initiales(c.client_nom) %></span><% } %>
+            <div><div class="nom"><%= c.client_nom %></div><div class="sous"><%= c.client_telephone %></div></div>
+          </div>
+        </td>
+        <td><span class="badge plain <%= ty[1] %>"><%= ty[0] %></span><% if (c.type === 'sur_place') { %><div class="fs-12 muted" style="margin-top:4px"><%= c.table_numero || 'Table non précisée' %></div><% } %></td>
+        <td><%= c.nb_articles %></td>
+        <td class="num"><%= fcfa(c.montant_total) %></td>
+        <td><span class="badge <%= st[1] %>" data-statut-commande="<%= c.id %>"><%= st[0] %></span></td>
+        <td class="fs-12">
+          <% if (c.serveur_nom) { %><span class="muted">Serveur :</span> <span class="fw-6"><%= c.serveur_nom %></span>
+          <% } else if (c.livreur_nom) { %><span class="muted">Livreur :</span> <span class="fw-6"><%= c.livreur_nom %></span>
+          <% } else if (c.type === 'sur_place' && !['livree', 'annulee'].includes(c.statut)) { %><span class="badge b-orange plain">À transmettre</span>
+          <% } else { %><span class="muted">—</span><% } %>
+        </td>
+        <td>
+          <div class="actions">
+            <a class="btn btn-ghost btn-sm" href="tel:<%= String(c.client_telephone || '').replace(/\s+/g, '') %>" title="Appeler le client"><%- icon('phone', 14) %></a>
+            <% if (c.statut === 'en_preparation' && c.type !== 'sur_place') { %>
+              <form action="/restaurant/commandes/<%= c.id %>/accepter" method="POST" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-succes btn-sm" type="submit" title="Accepter"><%- icon('check', 14) %></button></form>
+            <% } %>
+            <% if (c.statut === 'en_preparation') { %>
+              <form action="/restaurant/commandes/<%= c.id %>/refuser" method="POST" class="inline" data-confirm="Refuser la commande #<%= c.id %> ? Le client sera prévenu."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger btn-sm" type="submit" title="Refuser"><%- icon('x', 14) %></button></form>
+            <% } %>
+          </div>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+
+<% if (!serveurs.length) { %>
+  <p class="muted fs-12" style="margin-top:12px">Astuce : validez vos serveurs dans <a href="/restaurant/equipe">Mon équipe</a> pour pouvoir leur transmettre les commandes sur place.</p>
+<% } %>
+
+<%- include('../partials/modal-commande') %>
+<%- include('../partials/fin') %>

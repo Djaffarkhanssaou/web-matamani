@@ -1,0 +1,34 @@
+<%- include('../partials/debut', { sousTitre: 'Informations affichées aux clients dans l\'application' }) %>
+<div class="grille g-21">
+  <div class="card" style="margin:0">
+    <div class="card-hd"><h3><%- icon('restaurants') %> Mon restaurant</h3><span class="badge <%= statutCompte(restaurant.statut)[1] %>"><%= statutCompte(restaurant.statut)[0] %></span></div>
+    <form class="card-bd" action="/restaurant/parametres" method="POST" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div style="display:flex;gap:16px;align-items:center;margin-bottom:18px">
+        <% if (restaurant.logo) { %><img class="avatar xl" src="<%= media(restaurant.logo) %>" alt=""><% } else { %><span class="avatar xl"><%= initiales(restaurant.nom) %></span><% } %>
+        <label class="fichier" style="flex:1"><img class="apercu" data-apercu alt="" hidden><%- icon('upload') %> <span data-fichier-nom>Changer le logo (JPG, PNG, WEBP)</span><input type="file" name="logo" accept="image/jpeg,image/png,image/webp"></label>
+      </div>
+      <div class="form-grid">
+        <div class="champ full"><label>Nom</label><input class="input" name="nom" value="<%= restaurant.nom || '' %>" required maxlength="150"></div>
+        <div class="champ"><label>Téléphone</label><input class="input" name="telephone" type="tel" value="<%= restaurant.telephone || '' %>" required maxlength="20"></div>
+        <div class="champ"><label>Email <span class="muted">(facultatif)</span></label><input class="input" name="email" type="email" value="<%= restaurant.email || '' %>" maxlength="150"></div>
+        <div class="champ full"><label>Adresse</label><input class="input" name="adresse" value="<%= restaurant.adresse || '' %>" maxlength="255"></div>
+        <div class="champ"><label>Latitude</label><input class="input" name="latitude" inputmode="decimal" value="<%= restaurant.latitude ?? '' %>" placeholder="14.6680"></div>
+        <div class="champ"><label>Longitude</label><input class="input" name="longitude" inputmode="decimal" value="<%= restaurant.longitude ?? '' %>" placeholder="-17.4380"></div>
+        <div class="champ full"><div class="aide">La position GPS permet aux livreurs d'obtenir l'itinéraire jusqu'à votre restaurant. <button class="btn btn-ghost btn-sm" type="button" data-geoloc><%- icon('map', 14) %> Utiliser ma position actuelle</button></div></div>
+        <div class="champ full"><label>Présentation</label><textarea class="input" name="description" rows="3" maxlength="2000"><%= restaurant.description || '' %></textarea></div>
+      </div>
+      <button class="btn btn-primary" type="submit" style="margin-top:16px">Enregistrer</button>
+    </form>
+  </div>
+  <div>
+    <%- include('../partials/mot-de-passe', { actionMdp: '/restaurant/mot-de-passe' }) %>
+    <div class="card">
+      <div class="card-bd">
+        <div class="fw-6" style="margin-bottom:4px">Identifiant de connexion</div>
+        <div class="muted">@<%= user.nom_utilisateur %></div>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('../partials/fin') %>

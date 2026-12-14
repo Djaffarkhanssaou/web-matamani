@@ -1,0 +1,12 @@
+<%- include('../partials/debut', { sousTitre: 'Votre compte administrateur' }) %>
+<div class="grille g-2">
+  <div class="card" style="margin:0">
+    <div class="card-hd"><h3><%- icon('user') %> Compte</h3></div>
+    <div class="card-bd" style="display:flex;gap:16px;align-items:center">
+      <span class="avatar xl"><%= initiales(user.nom) %></span>
+      <div><div class="fw-6" style="font-size:16px"><%= user.nom %></div><div class="muted">@<%= user.nom_utilisateur %></div><% if (user.email) { %><div class="muted"><%= user.email %></div><% } %></div>
+    </div>
+  </div>
+  <%- include('../partials/mot-de-passe', { actionMdp: '/admin/mot-de-passe' }) %>
+</div>
+<%- include('../partials/fin') %>

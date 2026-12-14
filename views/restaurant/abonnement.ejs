@@ -1,0 +1,20 @@
+<%- include('../partials/debut', { sousTitre: 'Votre formule MATAMANI' }) %>
+<% const premium = restaurant.abonnement === 'premium'; %>
+<div class="hero">
+  <h2>Formule <%= premium ? 'Premium' : 'Standard' %></h2>
+  <p><%= premium ? 'Votre restaurant apparaît en tête des résultats et bénéficie de toutes les fonctionnalités.' : 'Passez en Premium pour apparaître en tête des résultats de recherche.' %>
+     <% if (restaurant.abonnement_fin) { %>Valable jusqu'au <%= dateFr(restaurant.abonnement_fin, false) %>.<% } %></p>
+</div>
+<div class="grille g-2">
+  <% [['standard', 'Standard', ['Carte et commandes illimitées', 'Réservations de tables et salles', 'Notifications en temps réel', 'Équipe : serveurs et livreurs']],
+      ['premium', 'Premium', ['Tout le Standard', 'Mise en avant dans l\'application', 'Publicités prioritaires', 'Statistiques détaillées']]].forEach(([id, nom, avantages]) => { %>
+    <div class="card" style="margin:0;<%= restaurant.abonnement === id ? 'border-color:var(--orange-500);box-shadow:0 0 0 4px var(--orange-100)' : '' %>">
+      <div class="card-hd"><h3><%= nom %></h3><% if (restaurant.abonnement === id) { %><span class="badge b-premium plain">Formule actuelle</span><% } %></div>
+      <div class="card-bd" style="display:grid;gap:10px">
+        <% avantages.forEach(a => { %><div style="display:flex;gap:10px;align-items:center"><span class="stat-ic t-vert" style="width:26px;height:26px;border-radius:8px"><%- icon('check', 14) %></span><%= a %></div><% }) %>
+      </div>
+    </div>
+  <% }) %>
+</div>
+<p class="muted" style="margin-top:16px">Pour changer de formule, contactez l'équipe MATAMANI.</p>
+<%- include('../partials/fin') %>

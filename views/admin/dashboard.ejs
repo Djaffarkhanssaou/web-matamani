@@ -1,0 +1,46 @@
+<%- include('../partials/debut', { sousTitre: 'Supervision de la plateforme' }) %>
+<div class="hero">
+  <h2>Bonjour, <%= user.nom %></h2>
+  <p><%= stats.en_attente || 0 %> restaurant(s) et <%= stats.pubs_en_attente || 0 %> publicité(s) attendent votre validation.</p>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="/admin/restaurants?statut=en_attente"><%- icon('restaurants') %> Valider les restaurants</a>
+    <a class="btn btn-clair" href="/admin/publicites"><%- icon('publicites') %> Publicités</a>
+  </div>
+</div>
+<div class="stats">
+  <div class="stat"><div class="stat-ic t-vert"><%- icon('restaurants', 22) %></div><div><div class="stat-val"><%= stats.restaurants || 0 %></div><div class="stat-lbl">Restaurants</div></div></div>
+  <div class="stat"><div class="stat-ic t-orange"><%- icon('commandes', 22) %></div><div><div class="stat-val"><%= stats.commandes || 0 %></div><div class="stat-lbl">Commandes (<%= stats.commandes_jour || 0 %> aujourd'hui)</div></div></div>
+  <div class="stat"><div class="stat-ic t-or"><%- icon('wallet', 22) %></div><div><div class="stat-val"><%= nombre(stats.ventes || 0) %></div><div class="stat-lbl">Volume d'affaires (FCFA)</div></div></div>
+  <div class="stat"><div class="stat-ic t-bleu"><%- icon('clients', 22) %></div><div><div class="stat-val"><%= stats.clients || 0 %></div><div class="stat-lbl">Clients</div></div></div>
+  <div class="stat"><div class="stat-ic t-violet"><%- icon('livreurs', 22) %></div><div><div class="stat-val"><%= stats.livreurs || 0 %></div><div class="stat-lbl">Livreurs</div></div></div>
+</div>
+
+<div class="grille g-2">
+  <div class="card" style="margin:0">
+    <div class="card-hd"><h3>Restaurants à valider</h3><a class="lien" href="/admin/restaurants?statut=en_attente">Tout voir →</a></div>
+    <% if (!enAttente.length) { %>
+      <div class="vide"><div class="vide-ic"><%- icon('check', 26) %></div><h4>Rien à valider</h4></div>
+    <% } else { enAttente.slice(0, 6).forEach(r => { %>
+      <div style="display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--bord)">
+        <% if (r.logo) { %><img class="avatar" src="<%= media(r.logo) %>" alt=""><% } else { %><span class="avatar"><%= initiales(r.nom) %></span><% } %>
+        <div style="flex:1;min-width:0"><div class="fw-6"><%= r.nom %></div><div class="fs-12 muted"><%= r.adresse || '—' %> · <%= r.telephone || r.proprio_telephone %></div></div>
+        <form action="/admin/restaurants/<%= r.id %>/valider" method="POST" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="retour" value="dashboard"><button class="btn btn-succes btn-sm" type="submit"><%- icon('check', 14) %> Valider</button></form>
+      </div>
+    <% }) } %>
+  </div>
+  <div class="card" style="margin:0">
+    <div class="card-hd"><h3>Dernières commandes</h3><a class="lien" href="/admin/commandes">Tout voir →</a></div>
+    <% if (!commandes.length) { %><div class="vide"><h4>Aucune commande</h4></div><% } else { %>
+    <div class="table-wrap"><table class="table"><tbody>
+      <% commandes.forEach(c => { const st = statutCommande(c.statut); %>
+        <tr><td class="fw-6">#<%= c.id %></td><td><div class="fw-6"><%= c.restaurant %></div><div class="fs-12 muted"><%= c.client %></div></td><td class="num"><%= fcfa(c.montant_total) %></td><td><span class="badge <%= st[1] %>"><%= st[0] %></span></td></tr>
+      <% }) %>
+    </tbody></table></div>
+    <% } %>
+  </div>
+</div>
+<div class="card section">
+  <div class="card-hd"><h3>Volume d'affaires · 14 jours</h3></div>
+  <div class="card-bd"><%- include('../partials/graphique', { donnees: stats.par_jour, champ: 'ventes' }) %></div>
+</div>
+<%- include('../partials/fin') %>

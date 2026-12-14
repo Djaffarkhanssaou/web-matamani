@@ -1,0 +1,25 @@
+<%- include('../partials/debut', { sousTitre: 'Livreurs des restaurants et des entreprises partenaires' }) %>
+<% const vehicules = { moto: 'Moto', velo: 'Vélo', voiture: 'Voiture', tricycle: 'Tricycle' }; %>
+<div class="card">
+  <div class="card-hd"><h3><%= livreurs.length %> livreur<%= livreurs.length > 1 ? 's' : '' %></h3><div class="input-ic recherche"><%- icon('search', 16) %><input class="input" type="search" placeholder="Rechercher..." data-filtre="liste-liv"></div></div>
+  <% if (!livreurs.length) { %><div class="vide"><div class="vide-ic"><%- icon('livreurs', 26) %></div><h4>Aucun livreur</h4></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Livreur</th><th>Rattachement</th><th>Véhicule</th><th>Livraisons</th><th>Note</th><th>Présence</th><th>Compte</th><th></th></tr></thead>
+    <tbody id="liste-liv">
+    <% livreurs.forEach(l => { const st = statutCompte(l.statut); %>
+      <tr data-ligne>
+        <td><div class="cell-user"><% if (l.avatar) { %><img class="avatar" src="<%= media(l.avatar) %>" alt=""><% } else { %><span class="avatar"><%= initiales(l.nom) %></span><% } %><div><div class="nom"><%= l.nom %></div><div class="sous"><%= l.telephone %></div></div></div></td>
+        <td><% if (l.entreprise_id) { %><%= l.entreprise_nom %> <a class="fs-12" href="/admin/livreurs/<%= l.id %>/verification"><span class="badge <%= { verifie: 'b-succes', en_attente: 'b-alerte', refuse: 'b-danger' }[l.verification] || 'b-gris' %>"><%= { verifie: 'Vérifié', en_attente: 'À vérifier', refuse: 'Refusé' }[l.verification] || 'Documents à envoyer' %></span></a><% } else { %><%= l.restaurant_nom || '—' %><% } %></td>
+        <td><%= vehicules[l.vehicule] || l.vehicule %><% if (l.immatriculation) { %><div class="fs-12 muted"><%= l.immatriculation %></div><% } %></td>
+        <td><%= l.total_livraisons %></td>
+        <td><%= Number(l.note_moyenne || 0).toFixed(1) %></td>
+        <td><span class="badge <%= l.statut_presence === 'en_ligne' ? 'b-succes' : 'b-gris' %>"><%= l.statut_presence === 'en_ligne' ? 'En ligne' : 'Hors ligne' %></span></td>
+        <td><span class="badge <%= st[1] %>"><%= st[0] %></span></td>
+        <td><form action="/admin/utilisateurs/<%= l.id %>/statut" method="POST" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="retour" value="/admin/livreurs"><input type="hidden" name="statut" value="<%= l.statut === 'actif' ? 'suspendu' : 'actif' %>"><button class="btn btn-sm <%= l.statut === 'actif' ? 'btn-ghost' : 'btn-succes' %>" type="submit"><%= l.statut === 'actif' ? 'Suspendre' : 'Activer' %></button></form></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+<%- include('../partials/fin') %>

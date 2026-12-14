@@ -1,0 +1,10 @@
+<div class="card">
+  <div class="card-hd"><h3><%- icon('lock') %> Mot de passe</h3></div>
+  <form class="card-bd" action="<%= actionMdp %>" method="POST" style="display:grid;gap:14px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="champ"><label>Mot de passe actuel</label><input class="input" type="password" name="ancien" required autocomplete="current-password"></div>
+    <div class="champ"><label>Nouveau mot de passe</label><input class="input" type="password" name="nouveau" required minlength="8" autocomplete="new-password"><div class="aide">8 caractères minimum, une lettre et un chiffre. Vos autres sessions seront fermées.</div></div>
+    <div class="champ"><label>Confirmation</label><input class="input" type="password" name="confirmation" required minlength="8" autocomplete="new-password"></div>
+    <button class="btn btn-vert" type="submit">Modifier le mot de passe</button>
+  </form>
+</div>

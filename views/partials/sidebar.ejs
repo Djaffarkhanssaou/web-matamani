@@ -1,0 +1,62 @@
+<%
+  const liens = user && user.role === 'admin' ? [
+    { titre: 'Pilotage' },
+    { href: '/admin/dashboard', id: 'dashboard', icone: 'dashboard', label: 'Tableau de bord' },
+    { href: '/admin/restaurants', id: 'restaurants', icone: 'restaurants', label: 'Restaurants' },
+    { href: '/admin/commandes', id: 'commandes', icone: 'commandes', label: 'Commandes' },
+    { titre: 'Comptes' },
+    { href: '/admin/utilisateurs', id: 'utilisateurs', icone: 'utilisateurs', label: 'Utilisateurs' },
+    { href: '/admin/clients', id: 'clients', icone: 'clients', label: 'Clients' },
+    { href: '/admin/livreurs', id: 'livreurs', icone: 'livreurs', label: 'Livreurs' },
+    { href: '/admin/entreprises', id: 'entreprises', icone: 'entreprises', label: 'Entreprises de livraison' },
+    { titre: 'Plateforme' },
+    { href: '/admin/publicites', id: 'publicites', icone: 'publicites', label: 'Publicités' },
+    { href: '/admin/statistiques', id: 'statistiques', icone: 'statistiques', label: 'Statistiques' },
+    { href: '/admin/parametres', id: 'parametres', icone: 'parametres', label: 'Paramètres' },
+  ] : [
+    { titre: 'Service' },
+    { href: '/restaurant/dashboard', id: 'dashboard', icone: 'dashboard', label: 'Tableau de bord' },
+    { href: '/restaurant/commandes', id: 'commandes', icone: 'commandes', label: 'Commandes', badge: 'badge-commandes' },
+    { href: '/restaurant/reservations', id: 'reservations', icone: 'reservations', label: 'Réservations', badge: 'badge-reservations' },
+    { href: '/restaurant/tables', id: 'tables', icone: 'tables', label: 'Plan de salle' },
+    { titre: 'Carte & offres' },
+    { href: '/restaurant/menus', id: 'menus', icone: 'menus', label: 'Menus & plats' },
+    { href: '/restaurant/evenements', id: 'evenements', icone: 'evenements', label: 'Événements' },
+    { href: '/restaurant/promotions', id: 'promotions', icone: 'promotions', label: 'Promotions' },
+    { titre: 'Relation' },
+    { href: '/restaurant/equipe', id: 'equipe', icone: 'equipe', label: 'Mon équipe' },
+    { href: '/restaurant/clients', id: 'clients', icone: 'clients', label: 'Clients' },
+    { href: '/restaurant/reclamations', id: 'reclamations', icone: 'reclamations', label: 'Réclamations', badge: 'badge-reclamations' },
+    { href: '/restaurant/statistiques', id: 'statistiques', icone: 'statistiques', label: 'Statistiques' },
+    { titre: 'Compte' },
+    { href: '/restaurant/publicites', id: 'publicites', icone: 'publicites', label: 'Publicités' },
+    { href: '/restaurant/abonnement', id: 'abonnement', icone: 'abonnement', label: 'Abonnement' },
+    { href: '/restaurant/parametres', id: 'parametres', icone: 'parametres', label: 'Paramètres' },
+  ];
+%>
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="/">
+    <span class="brand-logo"><%- icon('logo', 22) %></span>
+    <span><span class="brand-nom">MATAMANI</span><br><span class="brand-sous"><%= user && user.role === 'admin' ? 'Administration' : 'Espace restaurant' %></span></span>
+  </a>
+  <nav class="nav">
+    <% liens.forEach(l => { if (l.titre) { %>
+      <div class="nav-titre"><%= l.titre %></div>
+    <% } else { %>
+      <a href="<%= l.href %>" class="nav-item <%= page === l.id ? 'active' : '' %>">
+        <%- icon(l.icone) %> <span><%= l.label %></span>
+        <% if (l.badge) { %><span class="nav-badge" id="<%= l.badge %>" hidden>0</span><% } %>
+      </a>
+    <% } }) %>
+  </nav>
+  <div class="sidebar-pied">
+    <div class="profil-mini">
+      <% if (user && user.avatar) { %><img class="avatar rond" src="<%= media(user.avatar) %>" alt=""><% } else { %><span class="avatar rond"><%= initiales(user && user.nom) %></span><% } %>
+      <div><div class="nom"><%= user ? user.nom : '' %></div><div class="role">@<%= user ? user.nom_utilisateur : '' %></div></div>
+    </div>
+    <form action="/auth/logout" method="POST" data-confirm="Voulez-vous vous déconnecter ?">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="nav-item btn-nav" type="submit"><%- icon('logout') %> <span>Déconnexion</span></button>
+    </form>
+  </div>
+</aside>

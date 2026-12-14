@@ -1,0 +1,61 @@
+<%- include('../partials/debut', { sousTitre: 'Les serveurs et livreurs qui s\'inscrivent sur l\'application doivent être validés ici avant de pouvoir travailler' }) %>
+<%
+  const attente = equipe.filter(m => m.statut === 'en_attente');
+  const serveurs = equipe.filter(m => m.role === 'serveur' && m.statut !== 'en_attente');
+  const livreurs = equipe.filter(m => m.role === 'livreur' && m.statut !== 'en_attente');
+  const vehicules = { moto: 'Moto', velo: 'Vélo', voiture: 'Voiture', tricycle: 'Tricycle' };
+%>
+<div class="stats">
+  <div class="stat"><div class="stat-ic t-orange"><%- icon('bell', 22) %></div><div><div class="stat-val"><%= attente.length %></div><div class="stat-lbl">À valider</div></div></div>
+  <div class="stat"><div class="stat-ic t-vert"><%- icon('equipe', 22) %></div><div><div class="stat-val"><%= serveurs.filter(s => s.statut === 'actif').length %></div><div class="stat-lbl">Serveurs actifs</div></div></div>
+  <div class="stat"><div class="stat-ic t-bleu"><%- icon('livreurs', 22) %></div><div><div class="stat-val"><%= livreurs.filter(l => l.statut_presence === 'en_ligne').length %> / <%= livreurs.length %></div><div class="stat-lbl">Livreurs en ligne</div></div></div>
+</div>
+
+<% const carte = (m) => { %>
+  <div class="membre <%= m.statut === 'en_attente' ? 'attente' : '' %>">
+    <div class="membre-hd">
+      <% if (m.avatar) { %><img class="avatar lg" src="<%= media(m.avatar) %>" alt=""><% } else { %><span class="avatar lg"><%= initiales(m.nom) %></span><% } %>
+      <div style="min-width:0">
+        <div class="fw-6" style="font-size:15px"><%= m.nom %></div>
+        <div class="fs-12 muted">@<%= m.nom_utilisateur %> · <%= m.role === 'livreur' ? 'Livreur' : 'Serveur' %></div>
+        <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+          <span class="badge <%= statutCompte(m.statut)[1] %>"><%= statutCompte(m.statut)[0] %></span>
+          <% if (m.role === 'livreur' && m.statut === 'actif') { %><span class="badge <%= m.statut_presence === 'en_ligne' ? 'b-succes' : 'b-gris' %>"><%= m.statut_presence === 'en_ligne' ? 'En ligne' : 'Hors ligne' %></span><% } %>
+        </div>
+      </div>
+    </div>
+    <div class="membre-infos">
+      <div><%- icon('phone', 14) %> <a href="tel:<%= String(m.telephone || '').replace(/\s+/g, '') %>"><%= m.telephone %></a></div>
+      <% if (m.email) { %><div><%- icon('user', 14) %> <%= m.email %></div><% } %>
+      <% if (m.role === 'livreur') { %><div><%- icon('livreurs', 14) %> <%= vehicules[m.vehicule] || m.vehicule || '—' %><%= m.immatriculation ? ' · ' + m.immatriculation : '' %> · <%= m.total_livraisons || 0 %> livraisons</div><% } %>
+      <% if (m.role === 'serveur') { %><div><%- icon('commandes', 14) %> <%= m.commandes_en_cours || 0 %> commande(s) en cours</div><% } %>
+      <div><%- icon('clock', 14) %> Inscrit le <%= dateFr(m.created_at, false) %></div>
+    </div>
+    <div class="actions">
+      <% if (m.statut !== 'actif') { %>
+        <form action="/restaurant/equipe/<%= m.id %>/statut" method="POST" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="statut" value="actif">
+          <button class="btn btn-succes btn-sm" type="submit"><%- icon('check', 14) %> <%= m.statut === 'en_attente' ? 'Valider' : 'Réactiver' %></button></form>
+      <% } %>
+      <% if (m.statut !== 'suspendu') { %>
+        <form action="/restaurant/equipe/<%= m.id %>/statut" method="POST" class="inline" data-confirm="<%= m.statut === 'en_attente' ? 'Refuser' : 'Suspendre' %> <%= m.nom %> ? Sa session sera fermée immédiatement."><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="statut" value="suspendu">
+          <button class="btn btn-danger btn-sm" type="submit"><%= m.statut === 'en_attente' ? 'Refuser' : 'Suspendre' %></button></form>
+      <% } %>
+    </div>
+  </div>
+<% } %>
+
+<% if (attente.length) { %>
+  <h3 style="margin:6px 0 12px;font-size:16px">Demandes en attente</h3>
+  <div class="membres" style="margin-bottom:26px"><% attente.forEach(carte) %></div>
+<% } %>
+
+<h3 style="margin:6px 0 12px;font-size:16px">Serveurs</h3>
+<% if (!serveurs.length) { %><div class="card"><div class="vide"><div class="vide-ic"><%- icon('equipe', 26) %></div><h4>Aucun serveur</h4><p>Vos serveurs s'inscrivent depuis l'application mobile en choisissant votre restaurant.</p></div></div><% } else { %>
+  <div class="membres" style="margin-bottom:26px"><% serveurs.forEach(carte) %></div>
+<% } %>
+
+<h3 style="margin:6px 0 12px;font-size:16px">Livreurs</h3>
+<% if (!livreurs.length) { %><div class="card"><div class="vide"><div class="vide-ic"><%- icon('livreurs', 26) %></div><h4>Aucun livreur</h4><p>Les livreurs s'inscrivent depuis l'application mobile.</p></div></div><% } else { %>
+  <div class="membres"><% livreurs.forEach(carte) %></div>
+<% } %>
+<%- include('../partials/fin') %>

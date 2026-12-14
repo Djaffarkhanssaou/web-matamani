@@ -1,0 +1,58 @@
+<%- include('../partials/debut', { sousTitre: 'Brunchs, soirées, matchs... publiez-les pour les annoncer aux clients' }) %>
+<% const libs = { brunch: 'Brunch', soiree: 'Soirée', match: 'Match', buffet: 'Buffet', concert: 'Concert', autre: 'Autre' }; %>
+<div class="filtres">
+  <span class="muted"><%= evenements.length %> événement<%= evenements.length > 1 ? 's' : '' %></span>
+  <button class="btn btn-primary" type="button" data-open="modal-evenement"><%- icon('plus') %> Créer un événement</button>
+</div>
+
+<% if (!evenements.length) { %>
+  <div class="card"><div class="vide"><div class="vide-ic"><%- icon('evenements', 26) %></div><h4>Aucun événement</h4><p>Créez votre premier événement pour attirer de nouveaux clients.</p></div></div>
+<% } else { %>
+<div class="plats">
+  <% evenements.forEach(e => { %>
+    <article class="plat">
+      <div class="plat-img">
+        <% if (e.image) { %><img src="<%= media(e.image) %>" alt="" loading="lazy"><% } else { %><%- icon('evenements', 40) %><% } %>
+        <span class="badge <%= e.publie ? 'b-succes' : 'b-gris' %>"><%= e.publie ? 'Publié' : 'Brouillon' %></span>
+      </div>
+      <div class="plat-bd">
+        <div class="fs-12 muted fw-6"><%= libs[e.type] || e.type %> · <%= dateFr(e.date_evenement, false) %> à <%= String(e.heure_debut || '').slice(0, 5) %></div>
+        <h4><%= e.titre %></h4>
+        <p><%= e.description || '' %></p>
+        <div class="plat-prix"><%= e.prix_entree > 0 ? fcfa(e.prix_entree) : 'Entrée libre' %> <span class="muted fs-12" style="font-weight:500">· <%= e.capacite_max %> places</span></div>
+      </div>
+      <div class="plat-ft">
+        <form action="/restaurant/evenements/<%= e.id %>/publier" method="POST" class="inline">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="publie" value="<%= e.publie ? '0' : '1' %>">
+          <button class="btn btn-sm <%= e.publie ? 'btn-ghost' : 'btn-vert' %>" type="submit"><%= e.publie ? 'Retirer' : 'Publier' %></button>
+        </form>
+        <form action="/restaurant/evenements/<%= e.id %>/supprimer" method="POST" class="inline" data-confirm="Supprimer « <%= e.titre %> » ?" style="margin-left:auto">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger btn-sm btn-ic" type="submit"><%- icon('trash', 14) %></button>
+        </form>
+      </div>
+    </article>
+  <% }) %>
+</div>
+<% } %>
+
+<div class="modal" id="modal-evenement" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <form method="POST" action="/restaurant/evenements" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="modal-hd"><h3>Nouvel événement</h3><button class="btn btn-ghost btn-ic" type="button" data-close><%- icon('x') %></button></div>
+      <div class="modal-bd form-grid">
+        <div class="champ full"><label>Titre <span class="oblig">*</span></label><input class="input" name="titre" required maxlength="200"></div>
+        <div class="champ"><label>Type</label><select class="input" name="type"><% types.forEach(t => { %><option value="<%= t %>"><%= libs[t] %></option><% }) %></select></div>
+        <div class="champ"><label>Date <span class="oblig">*</span></label><input class="input" type="date" name="date_evenement" required></div>
+        <div class="champ"><label>Début <span class="oblig">*</span></label><input class="input" type="time" name="heure_debut" required></div>
+        <div class="champ"><label>Fin</label><input class="input" type="time" name="heure_fin"></div>
+        <div class="champ"><label>Prix d'entrée (FCFA)</label><input class="input" type="number" name="prix_entree" min="0" value="0"></div>
+        <div class="champ"><label>Capacité</label><input class="input" type="number" name="capacite_max" min="1" value="50"></div>
+        <div class="champ full"><label>Description</label><textarea class="input" name="description" rows="3" maxlength="2000"></textarea></div>
+        <div class="champ full"><label>Affiche</label><label class="fichier"><img class="apercu" data-apercu alt="" hidden><%- icon('upload') %> <span data-fichier-nom>Choisir une image</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label></div>
+      </div>
+      <div class="modal-ft"><button class="btn btn-ghost" type="button" data-close>Annuler</button><button class="btn btn-primary" type="submit">Créer</button></div>
+    </form>
+  </div>
+</div>
+<%- include('../partials/fin') %>

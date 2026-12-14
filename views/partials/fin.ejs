@@ -1,0 +1,21 @@
+  </div>
+</main>
+</div>
+<div class="modal" id="modal-confirm" role="dialog" aria-modal="true">
+  <div class="modal-box" style="max-width:420px">
+    <div class="modal-bd" style="text-align:center;padding-top:28px">
+      <div class="vide-ic" style="width:56px;height:56px;margin:0 auto 14px;border-radius:18px;display:grid;place-items:center;background:var(--orange-100);color:var(--orange-600)"><%- icon('reclamations', 24) %></div>
+      <h3 style="font-size:17px;margin-bottom:6px">Confirmer</h3>
+      <p class="muted" id="modal-confirm-texte"></p>
+    </div>
+    <div class="modal-ft" style="justify-content:center">
+      <button class="btn btn-ghost" type="button" data-close>Annuler</button>
+      <button class="btn btn-primary" type="button" id="modal-confirm-ok">Confirmer</button>
+    </div>
+  </div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<script src="/js/app.js"></script>
+<% if (typeof scripts !== 'undefined') { scripts.forEach(s => { %><script src="<%= s %>"></script><% }) } %>
+</body>
+</html>

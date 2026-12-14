@@ -1,0 +1,54 @@
+<%- include('../partials/debut', { sousTitre: 'Tables, salles et événements privés' }) %>
+<%
+  const statuts = [['toutes', 'Toutes'], ['en_attente', 'À valider'], ['confirmee', 'Confirmées'], ['terminee', 'Terminées'], ['annulee', 'Annulées']];
+  const types = [['tous', 'Tous'], ['table', 'Tables'], ['salle', 'Salles'], ['evenement', 'Événements']];
+  const lien = (s, t) => `/restaurant/reservations?statut=${s}&type=${t}`;
+  const libStatut = { en_attente: ['À valider', 'b-alerte'], confirmee: ['Confirmée', 'b-succes'], terminee: ['Terminée', 'b-gris'], annulee: ['Annulée', 'b-danger'] };
+  const libType = { table: 'Table', salle: 'Salle', evenement: 'Événement' };
+%>
+<div class="filtres">
+  <div class="chips"><% statuts.forEach(([v, l]) => { %><a class="chip <%= filterStatut === v ? 'on' : '' %>" href="<%= lien(v, filterType) %>"><%= l %></a><% }) %></div>
+  <div class="chips"><% types.forEach(([v, l]) => { %><a class="chip <%= filterType === v ? 'on' : '' %>" href="<%= lien(filterStatut, v) %>"><%= l %></a><% }) %></div>
+</div>
+
+<div class="card">
+  <div class="card-hd">
+    <h3><%= reservations.length %> réservation<%= reservations.length > 1 ? 's' : '' %></h3>
+    <div class="input-ic recherche"><%- icon('search', 16) %><input class="input" type="search" placeholder="Rechercher..." data-filtre="liste-resa"></div>
+  </div>
+  <% if (!reservations.length) { %>
+    <div class="vide"><div class="vide-ic"><%- icon('reservations', 26) %></div><h4>Aucune réservation</h4></div>
+  <% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Client</th><th>Type</th><th>Date</th><th>Personnes</th><th>Lieu</th><th>Statut</th><th></th></tr></thead>
+    <tbody id="liste-resa">
+    <% reservations.forEach(r => { const st = libStatut[r.statut] || [r.statut, 'b-gris']; %>
+      <tr data-ligne>
+        <td>
+          <div class="cell-user">
+            <% if (r.client_avatar) { %><img class="avatar" src="<%= media(r.client_avatar) %>" alt=""><% } else { %><span class="avatar"><%= initiales(r.client_nom) %></span><% } %>
+            <div><div class="nom"><%= r.client_nom %></div><a class="sous" href="tel:<%= String(r.client_telephone || '').replace(/\s+/g, '') %>"><%= r.client_telephone %></a></div>
+          </div>
+        </td>
+        <td><span class="badge plain b-info"><%= libType[r.type] || r.type %></span></td>
+        <td><div class="fw-6"><%= dateFr(r.date, false) %></div><div class="fs-12 muted"><%= String(r.heure || '').slice(0, 5) %></div></td>
+        <td><%= r.personnes %></td>
+        <td><%= r.salle_nom || '—' %><% if (r.note) { %><div class="fs-12 muted"><%= r.note %></div><% } %></td>
+        <td><span class="badge <%= st[1] %>"><%= st[0] %></span></td>
+        <td>
+          <div class="actions">
+            <% if (r.statut === 'en_attente') { %>
+              <form action="/restaurant/reservations/<%= r.id %>/confirmer" method="POST" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-succes btn-sm" type="submit"><%- icon('check', 14) %> Confirmer</button></form>
+              <form action="/restaurant/reservations/<%= r.id %>/refuser" method="POST" class="inline" data-confirm="Refuser cette réservation ? Le client sera prévenu."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger btn-sm" type="submit"><%- icon('x', 14) %></button></form>
+            <% } else if (r.statut === 'confirmee') { %>
+              <form action="/restaurant/reservations/<%= r.id %>/terminer" method="POST" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-sm" type="submit">Terminer</button></form>
+            <% } %>
+          </div>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+<%- include('../partials/fin') %>

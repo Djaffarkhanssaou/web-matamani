@@ -1,0 +1,35 @@
+<%- include('../partials/debut', { sousTitre: 'Répondez rapidement : le client est notifié sur son téléphone' }) %>
+<% const libs = { en_attente: ['En attente', 'b-alerte'], en_cours: ['En cours', 'b-info'], resolue: ['Résolue', 'b-succes'], rejetee: ['Rejetée', 'b-danger'] }; %>
+<% if (!reclamations.length) { %>
+  <div class="card"><div class="vide"><div class="vide-ic"><%- icon('check', 26) %></div><h4>Aucune réclamation</h4><p>Vos clients sont satisfaits.</p></div></div>
+<% } else { %>
+<div class="grille" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))">
+  <% reclamations.forEach(r => { const st = libs[r.statut] || [r.statut, 'b-gris']; %>
+    <div class="card" style="margin:0">
+      <div class="card-hd">
+        <div class="cell-user">
+          <% if (r.client_avatar) { %><img class="avatar" src="<%= media(r.client_avatar) %>" alt=""><% } else { %><span class="avatar"><%= initiales(r.client_nom) %></span><% } %>
+          <div><div class="nom"><%= r.client_nom %></div><div class="sous"><%= dateFr(r.created_at) %> · commande <a href="#" data-commande="<%= r.commande_id %>">#<%= r.commande_id %></a></div></div>
+        </div>
+        <span class="badge <%= st[1] %>"><%= st[0] %></span>
+      </div>
+      <div class="card-bd">
+        <div class="fw-6" style="margin-bottom:4px"><%= r.sujet %></div>
+        <p class="muted" style="white-space:pre-line"><%= r.message %></p>
+        <% if (r.reponse) { %><div class="note-client" style="background:var(--vert-100);color:var(--vert-600)">Votre réponse : <%= r.reponse %></div><% } %>
+        <form action="/restaurant/reclamations/<%= r.id %>/repondre" method="POST" style="margin-top:14px;display:grid;gap:8px">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <textarea class="input" name="reponse" rows="2" maxlength="2000" required placeholder="Votre réponse au client..."></textarea>
+          <div class="actions">
+            <select class="input" name="statut" style="width:auto"><option value="resolue">Résolue</option><option value="en_cours">En cours</option><option value="rejetee">Rejetée</option></select>
+            <a class="btn btn-ghost btn-sm" href="tel:<%= String(r.client_telephone || '').replace(/\s+/g, '') %>"><%- icon('phone', 14) %> Appeler</a>
+            <button class="btn btn-primary btn-sm" type="submit" style="margin-left:auto"><%- icon('send', 14) %> Répondre</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  <% }) %>
+</div>
+<% } %>
+<%- include('../partials/modal-commande') %>
+<%- include('../partials/fin') %>

@@ -1,0 +1,24 @@
+<%- include('../partials/debut', { sousTitre: 'Activité globale de la plateforme' }) %>
+<% const maxResto = Math.max(1, ...(stats.top_restaurants || []).map(r => r.ventes)); %>
+<div class="stats">
+  <div class="stat"><div class="stat-ic t-or"><%- icon('wallet', 22) %></div><div><div class="stat-val"><%= nombre(stats.ventes || 0) %></div><div class="stat-lbl">Volume d'affaires (FCFA)</div></div></div>
+  <div class="stat"><div class="stat-ic t-orange"><%- icon('commandes', 22) %></div><div><div class="stat-val"><%= stats.commandes || 0 %></div><div class="stat-lbl">Commandes</div></div></div>
+  <div class="stat"><div class="stat-ic t-vert"><%- icon('restaurants', 22) %></div><div><div class="stat-val"><%= stats.restaurants || 0 %></div><div class="stat-lbl">Restaurants</div></div></div>
+  <div class="stat"><div class="stat-ic t-bleu"><%- icon('clients', 22) %></div><div><div class="stat-val"><%= stats.clients || 0 %></div><div class="stat-lbl">Clients</div></div></div>
+  <div class="stat"><div class="stat-ic t-violet"><%- icon('equipe', 22) %></div><div><div class="stat-val"><%= (stats.livreurs || 0) + (stats.serveurs || 0) %></div><div class="stat-lbl">Livreurs et serveurs</div></div></div>
+</div>
+<div class="grille g-21">
+  <div class="card" style="margin:0">
+    <div class="card-hd"><h3>Commandes · 14 jours</h3></div>
+    <div class="card-bd"><%- include('../partials/graphique', { donnees: stats.par_jour, champ: 'commandes' }) %></div>
+  </div>
+  <div class="card" style="margin:0">
+    <div class="card-hd"><h3>Meilleurs restaurants</h3></div>
+    <div class="card-bd liste-top">
+      <% (stats.top_restaurants || []).forEach(r => { %>
+        <div class="ligne-top"><span class="fw-6"><%= r.nom %></span><span class="muted"><%= fcfa(r.ventes) %></span><div class="progression"><span style="width:<%= Math.round(r.ventes * 100 / maxResto) %>%"></span></div></div>
+      <% }) %>
+    </div>
+  </div>
+</div>
+<%- include('../partials/fin') %>
