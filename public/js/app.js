@@ -267,24 +267,25 @@
       } else if (m.type === 'COMMANDE_STATUT_UPDATE' && page === 'commandes') {
         var badge = document.querySelector('[data-statut-commande="' + m.commande_id + '"]');
         if (badge) bandeau('La commande #' + m.commande_id + ' a changé de statut');
-      } else if (m.type === 'NEW_NOTIFICATION' && m.notification && m.notification.type === 'validation_compte') {
-        toast(m.notification.titre, m.notification.message, 'violet');
+      } else if (m.type === 'NEW_NOTIFICATION' && m.notification && ['validation_compte', 'statut_commande'].indexOf(m.notification.type) !== -1) {
+        toast(m.notification.titre, m.notification.message, /annul/i.test(m.notification.titre) ? 'rouge' : 'violet');
       }
     });
   }
 
   // ── Détail d'une commande (espace restaurant) ─────────────────────────
   var STATUTS = {
-    en_preparation: ['En préparation', 'b-alerte'], confirmee: ['Confirmée', 'b-info'], en_route: ['En route', 'b-violet'],
+    en_preparation: ['À accepter', 'b-alerte'], confirmee: ['Acceptée', 'b-info'], prete: ['Prête', 'b-succes'], en_route: ['En route', 'b-violet'],
     servie: ['Servie', 'b-succes'], livree: ['Terminée', 'b-succes'], annulee: ['Annulée', 'b-danger'],
   };
 
   function bloc(lbl, val) { return el('div', { class: 'info-bloc' }, [el('div', { class: 'lbl', text: lbl }), el('div', { class: 'val', text: val || '—' })]); }
 
-  function boutonAction(libelle, classe, statut, id) {
+  function boutonAction(libelle, classe, statut, id, confirmation) {
     return el('button', {
       type: 'button', class: 'btn ' + classe, text: libelle,
       onclick: function (ev) {
+        if (confirmation && !window.confirm(confirmation)) return;
         ev.target.disabled = true;
         envoyer('/restaurant/commandes/' + id + '/statut', { statut: statut }).then(function (r) {
           toast(r.success ? 'Commande mise à jour' : 'Action impossible', r.message, r.success ? 'vert' : 'rouge');
@@ -329,6 +330,8 @@
         if (c.type === 'livraison') infos.appendChild(bloc('Adresse', c.adresse));
         infos.appendChild(bloc('Paiement', { especes: 'Espèces', mobile_money: 'Mobile money', carte: 'Carte' }[c.mode_paiement] || c.mode_paiement));
         if (c.serveur_nom) infos.appendChild(bloc('Serveur', c.serveur_nom));
+        if (c.statut === 'annulee' && c.annulee_par) infos.appendChild(bloc('Annulée par', { client: 'Le client', restaurant: 'Le restaurant', admin: 'MATAMANI' }[c.annulee_par]));
+        if (c.type === 'livraison' && c.statut === 'confirmee') infos.appendChild(bloc('Livreur', 'En attente d\'un livreur'));
         if (c.livreur_nom) infos.appendChild(bloc('Livreur', c.livreur_nom + (c.livreur_telephone ? ' · ' + c.livreur_telephone : '')));
         corps.appendChild(infos);
 
@@ -383,8 +386,15 @@
           if (c.statut === 'en_preparation') {
             pied.appendChild(boutonAction('Refuser', 'btn-danger', 'annulee', c.id));
             if (c.type !== 'sur_place') pied.appendChild(boutonAction('Accepter', 'btn-vert', 'confirmee', c.id));
+            // Sans serveur dans l'équipe, le restaurant sert lui-même
+            else if (!d.serveurs.length) pied.appendChild(boutonAction('Accepter sans serveur', 'btn-vert', 'confirmee', c.id));
+          } else if (c.statut !== 'servie') {
+            pied.appendChild(boutonAction('Annuler la commande', 'btn-danger', 'annulee', c.id, 'Annuler la commande #' + c.id + ' ? Le client sera prévenu.'));
           }
-          if (c.type === 'a_emporter' && c.statut === 'confirmee') pied.appendChild(boutonAction('Remise au client', 'btn-vert', 'livree', c.id));
+          if (c.statut === 'en_route') pied.appendChild(boutonAction('Changer de livreur', 'btn-ghost', 'confirmee', c.id, 'Reprendre cette livraison à ' + (c.livreur_nom || 'ce livreur') + ' et la proposer aux autres livreurs ?'));
+          if (c.type === 'a_emporter' && c.statut === 'confirmee') pied.appendChild(boutonAction('Prête : prévenir le client', 'btn-primary', 'prete', c.id));
+          if (c.type === 'a_emporter' && ['confirmee', 'prete'].indexOf(c.statut) !== -1) pied.appendChild(boutonAction('Remise au client', 'btn-vert', 'livree', c.id));
+          if (c.type === 'sur_place' && c.statut === 'confirmee' && !c.serveur_id) pied.appendChild(boutonAction('Servie', 'btn-primary', 'servie', c.id));
           if (c.type === 'sur_place' && ['confirmee', 'servie'].indexOf(c.statut) !== -1) pied.appendChild(boutonAction('Clôturer', 'btn-vert', 'livree', c.id));
         }
       })

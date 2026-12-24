@@ -69,7 +69,7 @@ app.use((req, res, next) => {
   res.locals.icon = icon;
   res.locals.apiPublic = API_PUBLIC;
   res.locals.statutCommande = (s) => ({
-    en_preparation: ['En préparation', 'b-alerte'], confirmee: ['Confirmée', 'b-info'], en_route: ['En route', 'b-violet'],
+    en_preparation: ['À accepter', 'b-alerte'], confirmee: ['Acceptée', 'b-info'], prete: ['Prête', 'b-succes'], en_route: ['En route', 'b-violet'],
     servie: ['Servie', 'b-succes'], livree: ['Terminée', 'b-succes'], annulee: ['Annulée', 'b-danger'],
   }[s] || [s || '—', 'b-gris']);
   res.locals.typeCommande = (t) => ({ sur_place: ['Sur place', 'b-violet'], livraison: ['Livraison', 'b-orange'], a_emporter: ['À emporter', 'b-info'] }[t] || [t, 'b-gris']);

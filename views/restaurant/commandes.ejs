@@ -1,6 +1,6 @@
 <%- include('../partials/debut', { sousTitre: 'Cliquez sur une commande pour voir le détail, appeler le client ou l\'envoyer à un serveur' }) %>
 <%
-  const statuts = [['toutes', 'Toutes'], ['en_preparation', 'Nouvelles'], ['confirmee', 'Confirmées'], ['en_route', 'En route'], ['servie', 'Servies'], ['livree', 'Terminées'], ['annulee', 'Annulées']];
+  const statuts = [['toutes', 'Toutes'], ['en_preparation', 'Nouvelles'], ['confirmee', 'Acceptées'], ['prete', 'Prêtes'], ['en_route', 'En route'], ['servie', 'Servies'], ['livree', 'Terminées'], ['annulee', 'Annulées']];
   const types = [['tous', 'Tous types'], ['sur_place', 'Sur place'], ['livraison', 'Livraison'], ['a_emporter', 'À emporter']];
   const lien = (s, t) => `/restaurant/commandes?statut=${s}&type=${t}`;
 %>
