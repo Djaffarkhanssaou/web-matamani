@@ -25,6 +25,7 @@
         <div class="fs-12 muted fw-6"><%= m.categorie %></div>
         <h4><%= m.nom %></h4>
         <p><%= m.description || '' %><% if (inactif && m.raison_indisponible) { %><br><em><%= m.raison_indisponible %></em><% } %></p>
+        <% if (m.image_illustration) { %><p>Photo d'illustration, à remplacer par la vôtre.</p><% } %>
         <div class="plat-prix"><%= fcfa(m.prix) %></div>
       </div>
       <div class="plat-ft">

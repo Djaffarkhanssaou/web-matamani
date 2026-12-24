@@ -6,7 +6,7 @@
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/legal.css"></head>
 <body><main class="legal">
-  <nav><a href="/confidentialite">Confidentialité</a><a href="/conditions">Conditions d'utilisation</a><a href="/suppression-compte">Supprimer mon compte</a></nav>
+  <nav><a href="/confidentialite">Confidentialité</a><a href="/conditions">Conditions d'utilisation</a><a href="/credits-photos">Crédits photos</a><a href="/suppression-compte">Supprimer mon compte</a></nav>
 
 <% if (page === 'confidentialite') { %>
   <h1>Politique de confidentialité</h1>
@@ -20,7 +20,7 @@
   <ul>
     <li><strong>Compte</strong> : nom, nom d'utilisateur, numéro de téléphone, email (l'un des deux est vérifié par un code), photo de profil facultative, mot de passe (enregistré sous forme chiffrée irréversible).</li>
     <li><strong>Commandes et réservations</strong> : plats commandés, montants, adresse de livraison, notes, avis et réclamations.</li>
-    <li><strong>Position</strong> : la position du client au moment d'une commande en livraison, et la position du livreur pendant une livraison en cours, pour l'itinéraire et le suivi en direct. Aucune position n'est collectée en dehors de ces moments.</li>
+    <li><strong>Position</strong> : avec son accord, la position du client au moment d'une commande en livraison (il peut aussi saisir son adresse), et la position du livreur pendant une livraison en cours, pour l'itinéraire et le suivi en direct. Aucune position n'est collectée en dehors de ces moments.</li>
     <li><strong>Livreurs</strong> : véhicule, immatriculation et, pour les livreurs des entreprises partenaires, numéro de matricule, pièce justificative et photos de la plaque et du véhicule (consultés uniquement par l'administration MATAMANI).</li>
   </ul>
 
@@ -33,6 +33,7 @@
   <ul>
     <li>Le restaurant auquel vous passez commande, et son personnel (serveurs, livreurs) pour cette commande.</li>
     <li>Nos prestataires d'envoi de codes de confirmation : Brevo (email), qui reçoit votre adresse email, ou DexNotify, Dakar (SMS), qui reçoit votre numéro.</li>
+    <li>OpenStreetMap (service Nominatim), qui reçoit votre position, sans votre nom, pour trouver l'adresse correspondante si vous choisissez de la partager.</li>
     <li>Nos hébergeurs (Render, Neon et Vercel), qui stockent et traitent les données pour notre compte, sur des serveurs situés dans l'Union européenne (Francfort, Allemagne).</li>
   </ul>
 
@@ -74,6 +75,17 @@
 
   <h2>Contact</h2>
   <p><%= societe %> · <a href="mailto:<%= contact %>"><%= contact %></a></p>
+
+<% } else if (page === 'credits') { %>
+  <h1>Crédits photos</h1>
+  <p>Quand un restaurant n'a pas encore ajouté ses propres photos, des photos d'illustration sont affichées.
+  Le plat servi et le lieu peuvent être différents. Ces photos viennent de Wikimedia Commons, sous licence libre ; elles ont été réduites, et parfois recadrées.</p>
+  <% if (!photos.length) { %><p>La liste est momentanément indisponible. Réessayez dans un instant.</p><% } %>
+  <ul>
+    <% photos.forEach(p => { %>
+    <li><strong><%= p.sujet %></strong> : <a href="<%= p.source %>" rel="noopener"><%= p.titre %></a>, <%= p.auteur %>, <a href="<%= p.lien_licence %>" rel="noopener"><%= p.licence %></a></li>
+    <% }) %>
+  </ul>
 
 <% } else { %>
   <h1>Supprimer votre compte MATAMANI</h1>

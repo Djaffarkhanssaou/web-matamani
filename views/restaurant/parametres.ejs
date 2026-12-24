@@ -4,9 +4,10 @@
     <div class="card-hd"><h3><%- icon('restaurants') %> Mon restaurant</h3><span class="badge <%= statutCompte(restaurant.statut)[1] %>"><%= statutCompte(restaurant.statut)[0] %></span></div>
     <form class="card-bd" action="/restaurant/parametres" method="POST" enctype="multipart/form-data">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
-      <div style="display:flex;gap:16px;align-items:center;margin-bottom:18px">
-        <% if (restaurant.logo) { %><img class="avatar xl" src="<%= media(restaurant.logo) %>" alt=""><% } else { %><span class="avatar xl"><%= initiales(restaurant.nom) %></span><% } %>
-        <label class="fichier" style="flex:1"><img class="apercu" data-apercu alt="" hidden><%- icon('upload') %> <span data-fichier-nom>Changer le logo (JPG, PNG, WEBP)</span><input type="file" name="logo" accept="image/jpeg,image/png,image/webp"></label>
+      <div style="margin-bottom:18px">
+        <div class="photo-resto"><% if (restaurant.logo) { %><img src="<%= media(restaurant.logo) %>" alt="Photo de <%= restaurant.nom %>"><% } else { %><%- icon('restaurants', 40) %><% } %></div>
+        <% if (/^\/photos\//.test(restaurant.logo || '')) { %><p class="aide">Photo d'illustration, à remplacer par la vôtre.</p><% } %>
+        <label class="fichier"><img class="apercu" data-apercu alt="" hidden><%- icon('upload') %> <span data-fichier-nom>Changer la photo du restaurant (JPG, PNG, WEBP · 4 Mo max)</span><input type="file" name="logo" accept="image/jpeg,image/png,image/webp"></label>
       </div>
       <div class="form-grid">
         <div class="champ full"><label>Nom</label><input class="input" name="nom" value="<%= restaurant.nom || '' %>" required maxlength="150"></div>
