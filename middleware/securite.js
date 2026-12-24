@@ -13,12 +13,16 @@ const erreurCsrf = () => {
 };
 
 // Protection CSRF par jeton de session (synchronizer token).
-// Les formulaires multipart sont vérifiés après lecture du corps, via verifierCsrf.
+// Les formulaires avec image (multipart) sont vérifiés après lecture du corps, via verifierCsrf :
+// seules les routes ci-dessous, qui appellent verifierCsrf, acceptent ce format. Partout ailleurs il est refusé,
+// sinon il suffirait d'envoyer un formulaire multipart pour éviter le contrôle.
+const ROUTES_MULTIPART = /^\/(auth\/register|restaurant\/(menus(\/\d+\/modifier)?|evenements|publicites|parametres))$/;
+
 const csrf = (req, res, next) => {
   if (!req.session.csrf) req.session.csrf = crypto.randomBytes(32).toString('hex');
   res.locals.csrf = req.session.csrf;
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
-  if ((req.headers['content-type'] || '').startsWith('multipart/form-data')) return next();
+  if (req.is('multipart/form-data') && ROUTES_MULTIPART.test(req.path)) return next();
   const recu = req.body?._csrf || req.headers['x-csrf-token'];
   return comparer(recu, req.session.csrf) ? next() : next(erreurCsrf());
 };
