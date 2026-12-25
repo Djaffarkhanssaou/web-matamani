@@ -8,7 +8,7 @@ router.use(requireRestaurant);
 
 const id = (req, cle = 'id') => parseInt(req.params[cle], 10) || 0;
 const CATEGORIES = ['Plats', 'Entrées', 'Boissons', 'Desserts', 'Accompagnements', 'Snacks', 'Pizza'];
-const STATUTS_COMMANDE = ['en_preparation', 'confirmee', 'en_route', 'servie', 'livree', 'annulee'];
+const STATUTS_COMMANDE = ['en_preparation', 'confirmee', 'prete', 'en_route', 'servie', 'livree', 'annulee'];
 
 // ── Tableau de bord ───────────────────────────────────────────────────────
 router.get('/dashboard', page('restaurant/dashboard', async (req) => {

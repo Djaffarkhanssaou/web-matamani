@@ -5,7 +5,7 @@ const helmet   = require('helmet');
 const path     = require('path');
 const crypto   = require('crypto');
 const { csrf, retour } = require('./middleware/securite');
-const { API_PUBLIC } = require('./middleware/api');
+const { api, API_PUBLIC } = require('./middleware/api');
 const { icon } = require('./middleware/icones');
 const { sessionCookie } = require('./middleware/session');
 
@@ -69,7 +69,7 @@ app.use((req, res, next) => {
   res.locals.icon = icon;
   res.locals.apiPublic = API_PUBLIC;
   res.locals.statutCommande = (s) => ({
-    en_preparation: ['En préparation', 'b-alerte'], confirmee: ['Confirmée', 'b-info'], en_route: ['En route', 'b-violet'],
+    en_preparation: ['À accepter', 'b-alerte'], confirmee: ['Acceptée', 'b-info'], prete: ['Prête', 'b-succes'], en_route: ['En route', 'b-violet'],
     servie: ['Servie', 'b-succes'], livree: ['Terminée', 'b-succes'], annulee: ['Annulée', 'b-danger'],
   }[s] || [s || '—', 'b-gris']);
   res.locals.typeCommande = (t) => ({ sur_place: ['Sur place', 'b-violet'], livraison: ['Livraison', 'b-orange'], a_emporter: ['À emporter', 'b-info'] }[t] || [t, 'b-gris']);
@@ -106,6 +106,12 @@ const infosLegales = () => ({
 });
 app.get('/confidentialite', (req, res) => res.render('legal', { title: 'Politique de confidentialité', page: 'confidentialite', ...infosLegales() }));
 app.get('/conditions', (req, res) => res.render('legal', { title: "Conditions d'utilisation", page: 'conditions', ...infosLegales() }));
+app.get('/credits-photos', async (req, res, next) => {
+  try {
+    const r = await api.get({}, '/restaurants/photos/credits');
+    res.render('legal', { title: 'Crédits photos', page: 'credits', photos: r.data || [], ...infosLegales() });
+  } catch (e) { next(e); }
+});
 app.get('/suppression-compte', (req, res) => res.render('legal', { title: 'Supprimer mon compte', page: 'suppression', ...infosLegales() }));
 
 app.get('/', (req, res) => {

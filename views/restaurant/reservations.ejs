@@ -42,6 +42,7 @@
               <form action="/restaurant/reservations/<%= r.id %>/refuser" method="POST" class="inline" data-confirm="Refuser cette réservation ? Le client sera prévenu."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger btn-sm" type="submit"><%- icon('x', 14) %></button></form>
             <% } else if (r.statut === 'confirmee') { %>
               <form action="/restaurant/reservations/<%= r.id %>/terminer" method="POST" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-sm" type="submit">Terminer</button></form>
+              <form action="/restaurant/reservations/<%= r.id %>/refuser" method="POST" class="inline" data-confirm="Annuler cette réservation confirmée ? Le client sera prévenu."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger btn-sm" type="submit" title="Annuler"><%- icon('x', 14) %></button></form>
             <% } %>
           </div>
         </td>

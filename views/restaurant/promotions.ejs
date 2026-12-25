@@ -1,6 +1,7 @@
-<%- include('../partials/debut', { sousTitre: 'Les codes promo sont appliqués automatiquement au moment de la commande' }) %>
+<%- include('../partials/debut', { sousTitre: 'Le client saisit le code promo au moment de commander' }) %>
 <%
-  const libs = { pourcentage: 'Pourcentage', montant_fixe: 'Montant fixe', gratuit: 'Offert', code_promo: 'Code promo' };
+  const libs = { pourcentage: 'Pourcentage', montant_fixe: 'Montant fixe', gratuit: 'Plat offert', code_promo: 'Code promo' };
+  const types = ['pourcentage', 'montant_fixe', 'gratuit'];
   const st = { active: ['Active', 'b-succes'], inactive: ['Inactive', 'b-gris'], expiree: ['Expirée', 'b-danger'] };
   const aujourdhui = new Date().toISOString().slice(0, 10);
 %>
@@ -49,13 +50,13 @@
       <div class="modal-hd"><h3>Nouvelle promotion</h3><button class="btn btn-ghost btn-ic" type="button" data-close><%- icon('x') %></button></div>
       <div class="modal-bd form-grid">
         <div class="champ full"><label>Titre <span class="oblig">*</span></label><input class="input" name="titre" required maxlength="200" placeholder="10% sur votre première commande"></div>
-        <div class="champ"><label>Type</label><select class="input" name="type"><% Object.entries(libs).forEach(([v, l]) => { %><option value="<%= v %>"><%= l %></option><% }) %></select></div>
-        <div class="champ"><label>Valeur <span class="oblig">*</span></label><input class="input" type="number" name="valeur" min="0" step="1" required placeholder="10"><div class="aide">% ou FCFA selon le type</div></div>
+        <div class="champ"><label>Type</label><select class="input" name="type"><% types.forEach(v => { %><option value="<%= v %>"><%= libs[v] %></option><% }) %></select></div>
+        <div class="champ"><label>Valeur</label><input class="input" type="number" name="valeur" min="0" step="1" placeholder="10"><div class="aide">En % ou en FCFA selon le type. Inutile pour un plat offert</div></div>
         <div class="champ"><label>Code promo</label><input class="input" name="code_promo" maxlength="50" style="text-transform:uppercase" placeholder="BIENVENUE"><div class="aide">Laissez vide pour un code généré</div></div>
         <div class="champ"><label>Commande minimum (FCFA)</label><input class="input" type="number" name="commande_min" min="0" value="0"></div>
         <div class="champ"><label>Début <span class="oblig">*</span></label><input class="input" type="date" name="date_debut" required value="<%= aujourdhui %>"></div>
         <div class="champ"><label>Fin <span class="oblig">*</span></label><input class="input" type="date" name="date_fin" required></div>
-        <div class="champ"><label>Plat concerné</label><select class="input" name="menu_id"><option value="">Toute la carte</option><% menus.forEach(m => { %><option value="<%= m.id %>"><%= m.nom %></option><% }) %></select></div>
+        <div class="champ"><label>Plat concerné (obligatoire pour un plat offert)</label><select class="input" name="menu_id"><option value="">Toute la carte</option><% menus.forEach(m => { %><option value="<%= m.id %>"><%= m.nom %></option><% }) %></select></div>
         <div class="champ"><label>Limite d'utilisations</label><input class="input" type="number" name="limite_utilisations" min="1" placeholder="Illimité"></div>
         <div class="champ full"><label>Description</label><textarea class="input" name="description" rows="2" maxlength="1000"></textarea></div>
       </div>
