@@ -1,19 +1,102 @@
-<%- include('../partials/debut', { sousTitre: 'Annonces soumises par les restaurants' }) %>
-<% const st = { en_attente: ['À valider', 'b-alerte'], active: ['Active', 'b-succes'], expiree: ['Expirée', 'b-gris'], rejetee: ['Refusée', 'b-danger'] }; %>
-<% if (!publicites.length) { %>
+<%- include('../partials/debut', { sousTitre: 'Affichées sur l\'accueil de l\'application, pendant leur période' }) %>
+<%
+  const auj = new Date().toISOString().slice(0, 10);
+  const etat = (p) => p.statut === 'active' && p.a_payer ? 'a_payer' : (p.statut === 'active' && p.date_debut > auj ? 'programmee' : p.statut);
+  const st = { en_attente: ['À valider', 'b-alerte'], a_payer: ['À payer', 'b-orange'], active: ['En ligne', 'b-succes'], programmee: ['Programmée', 'b-info'], en_pause: ['En pause', 'b-info'], expiree: ['Terminée', 'b-gris'], rejetee: ['Refusée', 'b-danger'] };
+  const jours = (p) => p.date_debut && p.date_fin ? Math.round((Date.parse(p.date_fin) - Date.parse(p.date_debut)) / 86400000) + 1 : 0;
+  const total = (c) => publicites.reduce((s, p) => s + Number(p[c] || 0), 0);
+  const compte = (e) => publicites.filter(p => etat(p) === e).length;
+  const visibles = filtre === 'toutes' ? publicites : publicites.filter(p => etat(p) === filtre);
+%>
+<div class="stats">
+  <div class="stat"><div class="stat-ic t-orange"><%- icon('publicites', 22) %></div><div><div class="stat-val"><%= compte('en_attente') %></div><div class="stat-lbl">À valider</div></div></div>
+  <div class="stat"><div class="stat-ic t-vert"><%- icon('check', 22) %></div><div><div class="stat-val"><%= compte('active') %></div><div class="stat-lbl">En ligne</div></div></div>
+  <div class="stat"><div class="stat-ic t-bleu"><%- icon('eye', 22) %></div><div><div class="stat-val"><%= nombre(total('vues')) %></div><div class="stat-lbl">Vues (<%= nombre(total('clics')) %> clics)</div></div></div>
+  <div class="stat"><div class="stat-ic t-or"><%- icon('wallet', 22) %></div><div><div class="stat-val"><%= nombre(publicites.filter(p => p.paiement_id).reduce((s, p) => s + p.montant, 0)) %></div><div class="stat-lbl">Encaissé (FCFA)</div></div></div>
+</div>
+<div class="filtres">
+  <div class="chips"><a class="chip <%= filtre === 'toutes' ? 'on' : '' %>" href="/admin/publicites">Toutes</a><% Object.entries(st).forEach(([k, v]) => { %><a class="chip <%= filtre === k ? 'on' : '' %>" href="/admin/publicites?etat=<%= k %>"><%= v[0] %> (<%= compte(k) %>)</a><% }) %></div>
+  <div class="actions"><button class="btn btn-ghost" type="button" data-open="modal-tarifs"><%- icon('parametres', 14) %> Tarif : <%= tarifs.publicite_jour ? fcfa(tarifs.publicite_jour) + ' par jour' : 'gratuit' %></button><button class="btn btn-primary" type="button" data-open="modal-pub"><%- icon('plus') %> Ajouter une publicité</button></div>
+</div>
+<% if (!visibles.length) { %>
   <div class="card"><div class="vide"><div class="vide-ic"><%- icon('publicites', 26) %></div><h4>Aucune publicité</h4></div></div>
 <% } else { %>
 <div class="plats">
-  <% publicites.forEach(p => { const s = st[p.statut] || [p.statut, 'b-gris']; %>
+  <% visibles.forEach(p => { const e = etat(p), s = st[e], d = jours(p); %>
     <article class="plat">
       <div class="plat-img"><% if (p.image) { %><img src="<%= media(p.image) %>" alt="" loading="lazy"><% } else { %><%- icon('publicites', 40) %><% } %><span class="badge <%= s[1] %>"><%= s[0] %></span></div>
-      <div class="plat-bd"><div class="fs-12 muted fw-6"><%= p.restaurant_nom %> · <%= p.type %></div><h4><%= p.titre %></h4><p><%= p.annonceur %><br><%= p.date_debut ? dateFr(p.date_debut, false) + ' → ' + dateFr(p.date_fin, false) : '' %></p></div>
+      <div class="plat-bd">
+        <div class="fs-12 muted fw-6"><%= p.restaurant_nom || 'Annonceur extérieur' %> · <%= p.type %><%= p.priorite ? ' · prioritaire' : '' %></div>
+        <h4><%= p.titre %></h4>
+        <p><% if (p.description) { %><%= p.description %><br><% } %><%= p.annonceur %><br><%= p.date_debut ? dateFr(p.date_debut, false) + ' → ' + dateFr(p.date_fin, false) + ' (' + d + ' j)' : 'Dates non définies' %><br><%= p.montant ? fcfa(p.montant) + (p.paiement_id ? ', payé' : '') : 'Gratuite' %> · <%= p.vues %> vue<%= p.vues > 1 ? 's' : '' %> · <%= p.clics %> clic<%= p.clics > 1 ? 's' : '' %></p>
+        <% if (p.motif_refus) { %><div class="note-client">Refusée : <%= p.motif_refus %></div><% } %>
+      </div>
       <div class="plat-ft">
-        <% if (p.statut !== 'active') { %><form action="/admin/publicites/<%= p.id %>/valider" method="POST" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-succes btn-sm" type="submit"><%- icon('check', 14) %> Valider</button></form><% } %>
-        <% if (p.statut !== 'rejetee') { %><form action="/admin/publicites/<%= p.id %>/rejeter" method="POST" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger btn-sm" type="submit">Refuser</button></form><% } %>
+        <% const suite = { titre: p.titre, montant: p.montant, priorite: p.priorite, prix: p.montant ? fcfa(p.montant) : '' }, lien = '/admin/publicites/' + p.id; %>
+        <% if (e === 'en_attente' || e === 'rejetee') { %><button class="btn btn-succes btn-sm" type="button" data-open="modal-valider" data-action="<%= lien %>/statut" data-valeurs="<%= JSON.stringify(suite) %>"><%- icon('check', 14) %> Accepter</button><% } %>
+        <% if (e === 'a_payer') { %><button class="btn btn-primary btn-sm" type="button" data-open="modal-payer" data-action="<%= lien %>/paiement" data-valeurs="<%= JSON.stringify(suite) %>">Encaisser</button><% } %>
+        <% if (e === 'active' || e === 'programmee' || e === 'en_pause') { %><form action="<%= lien %>/statut" method="POST" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="statut" value="<%= e === 'en_pause' ? 'active' : 'en_pause' %>"><button class="btn btn-ghost btn-sm" type="submit"><%= e === 'en_pause' ? 'Reprendre' : 'Mettre en pause' %></button></form><% } %>
+        <% if (p.paiement_id) { %><a class="btn btn-ghost btn-sm" href="/admin/paiements/<%= p.paiement_id %>/recu">Reçu</a><% } %>
+        <% if (!['rejetee', 'expiree'].includes(e)) { %><button class="btn btn-danger btn-sm" type="button" data-open="modal-refuser" data-action="<%= lien %>/statut" data-valeurs="<%= JSON.stringify(suite) %>"><%= e === 'en_attente' ? 'Refuser' : 'Retirer' %></button><% } %>
       </div>
     </article>
   <% }) %>
 </div>
 <% } %>
+<div class="modal" id="modal-valider" role="dialog" aria-modal="true">
+  <div class="modal-box" style="max-width:480px">
+    <form method="POST" action="">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="modal-hd"><h3>Accepter la publicité</h3><button class="btn btn-ghost btn-ic" type="button" data-close aria-label="Fermer"><%- icon('x') %></button></div>
+      <div class="modal-bd form-grid"><input type="hidden" name="statut" value="active"><div class="champ full"><b data-texte="titre"></b></div><div class="champ"><label>Montant (FCFA)</label><input class="input" type="number" name="montant" min="0" max="100000000" required><div class="aide">Tarif × jours. 0 : gratuite, affichée tout de suite.</div></div><div class="champ"><label>Position</label><select class="input" name="priorite"><option value="0">Normale</option><option value="1">Prioritaire</option></select></div></div>
+      <div class="modal-ft"><button class="btn btn-ghost" type="button" data-close>Annuler</button><button class="btn btn-primary" type="submit">Accepter</button></div>
+    </form>
+  </div>
+</div>
+<div class="modal" id="modal-payer" role="dialog" aria-modal="true">
+  <div class="modal-box" style="max-width:480px">
+    <form method="POST" action="">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="modal-hd"><h3>Encaisser le paiement</h3><button class="btn btn-ghost btn-ic" type="button" data-close aria-label="Fermer"><%- icon('x') %></button></div>
+      <div class="modal-bd form-grid"><div class="champ full"><b data-texte="titre"></b> <span data-texte="prix"></span></div><div class="champ full"><label>Mode de paiement</label><select class="input" name="mode"><option value="especes">Espèces</option><option value="mobile_money">Wave / Orange Money</option><option value="virement">Virement</option><option value="carte">Carte bancaire</option></select><div class="aide">Validez seulement après avoir reçu l'argent : un reçu est créé et la publicité est affichée.</div></div></div>
+      <div class="modal-ft"><button class="btn btn-ghost" type="button" data-close>Annuler</button><button class="btn btn-primary" type="submit">Paiement reçu</button></div>
+    </form>
+  </div>
+</div>
+<div class="modal" id="modal-refuser" role="dialog" aria-modal="true">
+  <div class="modal-box" style="max-width:480px">
+    <form method="POST" action="">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="modal-hd"><h3>Refuser ou retirer</h3><button class="btn btn-ghost btn-ic" type="button" data-close aria-label="Fermer"><%- icon('x') %></button></div>
+      <div class="modal-bd form-grid"><input type="hidden" name="statut" value="rejetee"><div class="champ full"><b data-texte="titre"></b></div><div class="champ full"><label>Motif <span class="oblig">*</span></label><input class="input" name="motif" required minlength="3" maxlength="255"><div class="aide">Le restaurant verra ce motif.</div></div></div>
+      <div class="modal-ft"><button class="btn btn-ghost" type="button" data-close>Annuler</button><button class="btn btn-danger" type="submit">Confirmer</button></div>
+    </form>
+  </div>
+</div>
+<div class="modal" id="modal-tarifs" role="dialog" aria-modal="true">
+  <div class="modal-box" style="max-width:480px">
+    <form method="POST" action="/admin/reglages">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="modal-hd"><h3>Tarifs</h3><button class="btn btn-ghost btn-ic" type="button" data-close aria-label="Fermer"><%- icon('x') %></button></div>
+      <div class="modal-bd form-grid"><div class="champ"><label>Publicité, par jour (FCFA)</label><input class="input" type="number" name="publicite_jour" min="0" max="10000000" required value="<%= tarifs.publicite_jour %>"></div><div class="champ"><label>Premium, par mois (FCFA)</label><input class="input" type="number" name="premium_mois" min="0" max="10000000" required value="<%= tarifs.premium_mois %>"></div><div class="champ full"><div class="aide">0 : gratuit. Le tarif s'applique aux nouvelles demandes.</div></div></div>
+      <div class="modal-ft"><button class="btn btn-ghost" type="button" data-close>Annuler</button><button class="btn btn-primary" type="submit">Enregistrer</button></div>
+    </form>
+  </div>
+</div>
+<div class="modal" id="modal-pub" role="dialog" aria-modal="true">
+  <div class="modal-box" style="max-width:620px">
+    <form method="POST" action="/admin/publicites" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="modal-hd"><h3>Ajouter une publicité</h3><button class="btn btn-ghost btn-ic" type="button" data-close aria-label="Fermer"><%- icon('x') %></button></div>
+      <div class="modal-bd form-grid"><div class="champ full"><label>Restaurant</label><select class="input" name="restaurant_id"><option value="">Aucun : annonceur extérieur</option><% restaurants.forEach(r => { %><option value="<%= r.id %>"><%= r.nom %></option><% }) %></select><div class="aide">Un clic ouvre la carte du restaurant choisi.</div></div><div class="champ full"><label>Titre <span class="oblig">*</span></label><input class="input" name="titre" required minlength="3" maxlength="80"></div>
+        <div class="champ full"><label>Texte</label><input class="input" name="description" maxlength="200" placeholder="Une phrase courte affichée sous le titre"></div>
+        <div class="champ"><label>Annonceur <span class="oblig">*</span></label><input class="input" name="annonceur" required maxlength="150"></div>
+        <div class="champ"><label>Type</label><select class="input" name="type"><option>Promotion</option><option>Offre spéciale</option><option>Nouveauté</option><option>Événement</option></select></div>
+        <div class="champ"><label>Début <span class="oblig">*</span></label><input class="input" type="date" name="date_debut" required min="<%= new Date().toISOString().slice(0, 10) %>"></div>
+        <div class="champ"><label>Fin <span class="oblig">*</span></label><input class="input" type="date" name="date_fin" required min="<%= new Date().toISOString().slice(0, 10) %>"><div class="aide">90 jours au maximum</div></div>
+        <div class="champ full"><label>Image</label><label class="fichier"><img class="apercu" data-apercu alt="" hidden><%- icon('upload') %> <span data-fichier-nom>Choisir une image</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label><div class="aide">Format large conseillé (1200 × 600). Sans image, la photo du restaurant est utilisée.</div></div><div class="champ full"><label>Lien (annonceur extérieur)</label><input class="input" type="url" name="lien" maxlength="300" placeholder="https://" pattern="https://.*"></div><div class="champ"><label>Montant total (FCFA)</label><input class="input" type="number" name="montant" min="0" max="100000000" value="0" required></div><div class="champ"><label>Position</label><select class="input" name="priorite"><option value="">Normale</option><option value="1">Prioritaire</option></select></div></div>
+      <div class="modal-ft"><button class="btn btn-ghost" type="button" data-close>Annuler</button><button class="btn btn-primary" type="submit">Ajouter</button></div>
+    </form>
+  </div>
+</div>
 <%- include('../partials/fin') %>

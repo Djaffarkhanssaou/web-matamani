@@ -1,0 +1,29 @@
+<%- include('../partials/debut', { sousTitre: commande.restaurant_nom }) %>
+<% const st = statutCommande(commande.statut), ty = typeCommande(commande.type); %>
+<div class="filtres"><a class="btn btn-ghost" href="/admin/commandes">Toutes les commandes</a><% if (commande.statut !== 'annulee') { %><a class="btn btn-primary" href="/admin/commandes/<%= commande.id %>/recu"><%- icon('imprimer', 14) %> <%= commande.statut === 'livree' ? 'Reçu' : 'Bon de commande' %></a><% } %></div>
+<div class="grille g-2">
+  <div class="card" style="margin:0">
+    <div class="card-hd"><h3>Détail</h3><span><span class="badge plain <%= ty[1] %>"><%= ty[0] %></span> <span class="badge <%= st[1] %>"><%= st[0] %></span></span></div>
+    <div class="card-bd">
+      <div class="cmd-infos">
+        <% [['Client', commande.client_nom + (commande.client_telephone ? ' · ' + commande.client_telephone : '')], ['Date', dateFr(commande.created_at)], ['Adresse', commande.adresse], ['Table', commande.table_numero], ['Serveur', commande.serveur_nom], ['Livreur', commande.livreur_nom]].filter(x => x[1]).forEach(([l, v]) => { %><div class="info-bloc"><div class="lbl"><%= l %></div><div class="val"><%= v %></div></div><% }) %>
+      </div>
+      <div class="lignes">
+        <% commande.items.forEach(i => { %><div class="ligne"><div><span class="qte"><%= i.quantite %>×</span><span class="fw-6"><%= i.nom %></span></div><span class="num"><%= fcfa(i.prix * i.quantite) %></span></div><% }) %>
+        <% if (commande.reduction) { %><div class="ligne"><span class="muted">Réduction</span><span class="num">- <%= fcfa(commande.reduction) %></span></div><% } %>
+        <% if (commande.frais_livraison) { %><div class="ligne"><span class="muted">Livraison</span><span class="num"><%= fcfa(commande.frais_livraison) %></span></div><% } %>
+        <div class="ligne total"><span>Total</span><span class="num"><%= fcfa(commande.montant_total) %></span></div>
+      </div>
+      <% if (commande.note_client) { %><div class="note-client">Note du client : <%= commande.note_client %></div><% } %>
+    </div>
+  </div>
+  <div class="card" style="margin:0">
+    <div class="card-hd"><h3>Qui a fait quoi</h3></div>
+    <div class="table-wrap"><table class="table"><tbody>
+      <tr><td class="muted fs-12"><%= dateFr(commande.created_at) %></td><td class="fw-6"><%= commande.client_nom %></td><td>Commande passée</td></tr>
+      <% historique.forEach(h => { %><tr><td class="muted fs-12"><%= dateFr(h.created_at) %></td><td><div class="fw-6"><%= h.nom %></div><div class="fs-12 muted"><%= h.poste_nom || ({ admin: 'Administrateur', restaurant: 'Propriétaire', serveur: 'Serveur', livreur: 'Livreur' })[h.role] || '' %></div></td><td style="white-space:normal"><%= h.action %><div class="fs-12 muted"><%= h.detail %></div></td></tr><% }) %>
+      <% if (commande.statut === 'annulee' && commande.annulee_par === 'client') { %><tr><td></td><td class="fw-6"><%= commande.client_nom %></td><td>Annulée par le client</td></tr><% } %>
+    </tbody></table></div>
+  </div>
+</div>
+<%- include('../partials/fin') %>

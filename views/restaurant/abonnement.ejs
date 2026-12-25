@@ -16,5 +16,13 @@
     </div>
   <% }) %>
 </div>
-<p class="muted" style="margin-top:16px">Pour changer de formule, contactez l'équipe MATAMANI.</p>
+<p class="muted" style="margin-top:16px"><% if (tarif) { %>Premium : <%= fcfa(tarif) %> par mois. <% } %>Pour changer de formule, contactez l'équipe MATAMANI : elle active la formule dès le paiement.</p>
+<% if (paiements.length) { %>
+<div class="card section">
+  <div class="card-hd"><h3>Vos paiements</h3></div>
+  <div class="table-wrap"><table class="table"><tbody>
+    <% paiements.forEach(p => { %><tr><td class="muted fs-12"><%= dateFr(p.created_at, false) %></td><td><%= p.libelle %></td><td class="num"><%= fcfa(p.montant) %></td><td><a class="btn btn-ghost btn-sm" href="/restaurant/abonnement/recus/<%= p.id %>">Reçu</a></td></tr><% }) %>
+  </tbody></table></div>
+</div>
+<% } %>
 <%- include('../partials/fin') %>

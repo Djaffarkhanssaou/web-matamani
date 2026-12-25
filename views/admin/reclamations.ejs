@@ -1,0 +1,10 @@
+<%- include('../partials/debut', { sousTitre: 'Ce que les clients signalent et ce que les restaurants répondent' }) %>
+<% const libs = { en_attente: ['Sans réponse', 'b-alerte'], en_cours: ['En cours', 'b-info'], resolue: ['Résolue', 'b-succes'], rejetee: ['Rejetée', 'b-danger'] }; %>
+<div class="card">
+  <div class="card-hd"><h3><%= reclamations.length %> réclamation<%= reclamations.length > 1 ? 's' : '' %></h3><div class="input-ic recherche"><%- icon('search', 16) %><input class="input" type="search" placeholder="Restaurant, client..." data-filtre="liste-rec"></div></div>
+  <% if (!reclamations.length) { %><div class="vide"><div class="vide-ic"><%- icon('check', 26) %></div><h4>Aucune réclamation</h4></div><% } else { %>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Restaurant</th><th>Client</th><th>Réclamation</th><th>Statut</th></tr></thead><tbody id="liste-rec">
+    <% reclamations.forEach(r => { const s = libs[r.statut] || [r.statut, 'b-gris']; %><tr data-ligne><td class="muted fs-12"><%= dateFr(r.created_at) %></td><td><a class="lien" href="/admin/restaurants/<%= r.restaurant_id %>"><%= r.restaurant_nom %></a></td><td><%= r.client_nom %><div class="fs-12 muted"><%= r.client_telephone %></div></td><td style="white-space:normal;min-width:260px"><div class="fw-6"><%= r.sujet %> <a class="lien" href="/admin/commandes/<%= r.commande_id %>">commande #<%= r.commande_id %></a></div><%= r.message %><% if (r.reponse) { %><div class="note-client">Réponse du restaurant : <%= r.reponse %></div><% } %></td><td><span class="badge <%= s[1] %>"><%= s[0] %></span></td></tr><% }) %>
+  </tbody></table></div><% } %>
+</div>
+<%- include('../partials/fin') %>

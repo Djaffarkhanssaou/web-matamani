@@ -1,0 +1,19 @@
+<%- include('../partials/debut', { sousTitre: 'Publicités et abonnements encaissés par MATAMANI' }) %>
+<% const mois = new Date().toISOString().slice(0, 7), somme = (l) => l.reduce((s, p) => s + p.montant, 0); %>
+<div class="stats">
+  <div class="stat"><div class="stat-ic t-or"><%- icon('wallet', 22) %></div><div><div class="stat-val"><%= nombre(somme(paiements)) %></div><div class="stat-lbl">Total encaissé (FCFA)</div></div></div>
+  <div class="stat"><div class="stat-ic t-vert"><%- icon('statistiques', 22) %></div><div><div class="stat-val"><%= nombre(somme(paiements.filter(p => p.created_at.startsWith(mois)))) %></div><div class="stat-lbl">Ce mois (FCFA)</div></div></div>
+  <div class="stat"><div class="stat-ic t-orange"><%- icon('publicites', 22) %></div><div><div class="stat-val"><%= nombre(somme(paiements.filter(p => p.type === 'publicite'))) %></div><div class="stat-lbl">Publicités (FCFA)</div></div></div>
+  <div class="stat"><div class="stat-ic t-violet"><%- icon('abonnement', 22) %></div><div><div class="stat-val"><%= nombre(somme(paiements.filter(p => p.type === 'abonnement'))) %></div><div class="stat-lbl">Abonnements (FCFA)</div></div></div>
+</div>
+<div class="card">
+  <div class="card-hd"><h3><%= paiements.length %> paiement<%= paiements.length > 1 ? 's' : '' %></h3><div class="input-ic recherche"><%- icon('search', 16) %><input class="input" type="search" placeholder="Rechercher..." data-filtre="liste-paie"></div></div>
+  <% if (!paiements.length) { %><div class="vide"><div class="vide-ic"><%- icon('wallet', 26) %></div><h4>Aucun paiement</h4><p>Encaissez une publicité ou un abonnement : le reçu se crée tout seul.</p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Reçu</th><th>Date</th><th>Payé par</th><th>Pour</th><th>Mode</th><th>Encaissé par</th><th>Montant</th><th></th></tr></thead>
+    <tbody id="liste-paie"><% paiements.forEach(p => { %>
+      <tr data-ligne><td class="fw-6"><%= p.numero %></td><td class="muted fs-12"><%= dateFr(p.created_at) %></td><td><%= p.payeur %></td><td style="white-space:normal;min-width:200px"><%= p.libelle %></td><td><%= p.mode %></td><td><%= p.encaisse_par_nom || '—' %></td><td class="num"><%= fcfa(p.montant) %></td><td><a class="btn btn-ghost btn-sm" href="/admin/paiements/<%= p.id %>/recu">Reçu</a></td></tr>
+    <% }) %></tbody>
+  </table></div><% } %>
+</div>
+<%- include('../partials/fin') %>

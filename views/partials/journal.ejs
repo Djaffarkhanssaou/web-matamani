@@ -1,0 +1,33 @@
+<%
+  const roles = { admin: ['Administrateur', 'b-violet'], restaurant: ['Propriétaire', 'b-orange'], personnel: ['Personnel', 'b-info'], serveur: ['Serveur', 'b-alerte'], livreur: ['Livreur', 'b-succes'] };
+  const choix = [...(base === '/admin/journal' ? [['admin', 'Administrateurs']] : []), ['restaurant', 'Propriétaire'], ['gerant', 'Gérant'], ['receptionniste', 'Réceptionniste'], ['comptable', 'Comptable'], ['cuisine', 'Cuisine'], ['carte', 'Responsable carte'], ['serveur', 'Serveurs'], ['livreur', 'Livreurs']];
+  const pages = Math.max(1, Math.ceil(journal.total / journal.limit));
+  const lienPage = (n) => base + '?' + new URLSearchParams({ ...filtres, page: n });
+%>
+<form class="card" method="GET" action="<%= base %>">
+  <div class="card-bd filtres-journal">
+    <div class="champ"><label>Rechercher</label><input class="input" type="search" name="q" maxlength="80" value="<%= filtres.q %>" placeholder="Nom, plat, action..."></div>
+    <div class="champ"><label>Qui</label><select class="input" name="qui"><option value="">Toute l'équipe</option><% choix.forEach(([v, l]) => { %><option value="<%= v %>" <%= filtres.qui === v ? 'selected' : '' %>><%= l %></option><% }) %></select></div>
+    <% if (restaurants.length) { %><div class="champ"><label>Restaurant</label><select class="input" name="restaurant_id"><option value="">Tous</option><% restaurants.forEach(r => { %><option value="<%= r.id %>" <%= String(r.id) === filtres.restaurant_id ? 'selected' : '' %>><%= r.nom %></option><% }) %></select></div><% } %>
+    <div class="champ"><label>Du</label><input class="input" type="date" name="du" value="<%= filtres.du %>"></div>
+    <div class="champ"><label>Au</label><input class="input" type="date" name="au" value="<%= filtres.au %>"></div>
+    <div class="actions"><button class="btn btn-primary" type="submit"><%- icon('search', 14) %> Filtrer</button><a class="btn btn-ghost" href="<%= base %>">Effacer</a></div>
+  </div>
+</form>
+<div class="card">
+  <div class="card-hd"><h3><%= journal.total %> action<%= journal.total > 1 ? 's' : '' %></h3><span class="muted fs-12">Conservées 12 mois</span></div>
+  <% if (!journal.lignes.length) { %><div class="vide"><div class="vide-ic"><%- icon('clock', 26) %></div><h4>Aucune action</h4><p>Les actions de l'équipe apparaissent ici dès qu'elles sont faites.</p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Date</th><th>Qui</th><th>Action</th><th>Détail</th><% if (base === '/admin/journal') { %><th>Restaurant</th><% } %></tr></thead>
+    <tbody>
+    <% journal.lignes.forEach(l => { const ro = roles[l.role] || [l.role, 'b-gris']; %>
+      <tr><td class="muted fs-12"><%= dateFr(l.created_at) %></td><td><div class="fw-6"><%= l.nom %></div><span class="badge plain <%= ro[1] %>"><%= l.poste_nom || ro[0] %></span></td><td><%= l.action %></td><td style="white-space:normal;min-width:240px"><%= l.detail %></td><% if (base === '/admin/journal') { %><td class="fs-12"><%= l.restaurant_nom || '—' %></td><% } %></tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% if (pages > 1) { %><div class="card-bd actions" style="justify-content:center">
+    <% if (journal.page > 1) { %><a class="btn btn-ghost btn-sm" href="<%= lienPage(journal.page - 1) %>">Plus récentes</a><% } %>
+    <span class="muted fs-12">Page <%= journal.page %> sur <%= pages %></span>
+    <% if (journal.page < pages) { %><a class="btn btn-ghost btn-sm" href="<%= lienPage(journal.page + 1) %>">Plus anciennes</a><% } %>
+  </div><% } } %>
+</div>

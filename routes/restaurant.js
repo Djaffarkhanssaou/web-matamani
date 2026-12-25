@@ -3,6 +3,8 @@ const { api, page, action, expirer } = require('../middleware/api');
 const { requireRestaurant, exigerDroit, exigerProprietaire, peut, accueil } = require('../middleware/auth');
 const { verifierCsrf, retour } = require('../middleware/securite');
 const upload = require('../middleware/upload');
+const recu = require('../middleware/recu');
+const journal = require('../middleware/journal');
 
 router.use(requireRestaurant);
 
@@ -15,7 +17,7 @@ router.use((req, res, next) => (req.session.user.mot_de_passe_provisoire && !['/
   ['/tables', 'tables'], ['/equipe', 'equipe'], ['/clients', 'clients'], ['/reclamations', 'reclamations'], ['/statistiques', 'ventes'],
   ['/evenements', 'evenements'], ['/promotions', 'promotions'], ['/publicites', 'publicites'],
 ].forEach(([chemin, droit]) => router.use(chemin, exigerDroit(droit)));
-router.use(['/personnel', '/parametres', '/abonnement'], exigerProprietaire);
+router.use(['/personnel', '/parametres', '/abonnement', '/journal'], exigerProprietaire);
 
 // Serveurs à qui transmettre une commande : demandés seulement si le poste gère les commandes
 const lireEquipe = (req) => (peut(req.session.user, 'equipe', 'commandes.gerer')
@@ -54,6 +56,8 @@ router.get('/commandes', page('restaurant/commandes', async (req) => {
 }));
 
 // Détail utilisé par la fenêtre de commande (fetch)
+router.get('/commandes/:id/recu', recu((n) => `/commandes/${n}/recu`, '/restaurant/commandes'));
+router.get('/journal', journal('restaurant/journal', '/restaurants/mon-restaurant/journal', '/restaurant/journal'));
 router.get('/commandes/:id/detail', async (req, res) => {
   const [c, e] = await Promise.all([
     api.get(req, `/commandes/${id(req)}`),
@@ -190,13 +194,15 @@ router.post('/promotions/:id/supprimer', action((req) => api.delete(req, `/promo
 
 // ── Publicités ────────────────────────────────────────────────────────────
 router.get('/publicites', page('restaurant/publicites', async (req) => {
-  const p = await api.get(req, '/restaurants/mon-restaurant/publicites');
-  return { title: 'Publicités', page: 'publicites', publicites: p.data || [] };
+  const [p, t] = await Promise.all([api.get(req, '/restaurants/mon-restaurant/publicites'), api.get(req, '/restaurants/mon-restaurant/publicites/tarifs')]);
+  return { title: 'Publicités', page: 'publicites', publicites: p.data || [], tarif: t.data?.publicite_jour || 0 };
 }));
 router.post('/publicites', upload.single('image'), verifierCsrf, action((req) => {
-  const { annonceur, type, titre, date_debut, date_fin } = req.body;
-  return api.post(req, '/restaurants/mon-restaurant/publicites', { annonceur, type, titre, date_debut, date_fin }, { image: req.file });
+  const { annonceur, type, titre, description, date_debut, date_fin } = req.body;
+  return api.post(req, '/restaurants/mon-restaurant/publicites', { annonceur, type, titre, description, date_debut, date_fin }, { image: req.file });
 }, '/restaurant/publicites'));
+router.get('/publicites/recus/:id', recu((n) => `/restaurants/mon-restaurant/paiements/${n}/recu`, '/restaurant/publicites'));
+router.get('/abonnement/recus/:id', recu((n) => `/restaurants/mon-restaurant/paiements/${n}/recu`, '/restaurant/abonnement'));
 router.post('/publicites/:id/supprimer', action((req) => api.delete(req, `/restaurants/mon-restaurant/publicites/${id(req)}`), '/restaurant/publicites'));
 
 // ── Paramètres et abonnement ──────────────────────────────────────────────
@@ -228,8 +234,8 @@ router.post('/mot-de-passe', async (req, res, next) => {
   } catch (e) { return next(e); }
 });
 router.get('/abonnement', page('restaurant/abonnement', async (req) => {
-  const r = await api.get(req, '/restaurants/mon-restaurant');
-  return { title: 'Abonnement', page: 'abonnement', restaurant: r.data || {} };
+  const [r, p, t] = await Promise.all([api.get(req, '/restaurants/mon-restaurant'), api.get(req, '/restaurants/mon-restaurant/paiements'), api.get(req, '/restaurants/mon-restaurant/publicites/tarifs')]);
+  return { title: 'Abonnement', page: 'abonnement', restaurant: r.data || {}, paiements: (p.data || []).filter(x => x.type === 'abonnement'), tarif: t.data?.premium_mois || 0 };
 }));
 
 module.exports = router;

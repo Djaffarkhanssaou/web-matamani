@@ -105,7 +105,7 @@ app.use('/evenements', require('./routes/evenements'));
 const infosLegales = () => ({
   societe: process.env.LEGAL_SOCIETE || 'MATAMANI',
   contact: process.env.CONTACT_EMAIL || 'contact@matamani.sn',
-  maj: process.env.LEGAL_MAJ || '13 décembre 2026',
+  maj: process.env.LEGAL_MAJ || '25 décembre 2026',
 });
 app.get('/confidentialite', (req, res) => res.render('legal', { title: 'Politique de confidentialité', page: 'confidentialite', ...infosLegales() }));
 app.get('/conditions', (req, res) => res.render('legal', { title: "Conditions d'utilisation", page: 'conditions', ...infosLegales() }));

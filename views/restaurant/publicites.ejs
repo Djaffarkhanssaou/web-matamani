@@ -1,5 +1,5 @@
 <%- include('../partials/debut', { sousTitre: 'Vos annonces sont publiées après validation par l\'administration' }) %>
-<% const st = { en_attente: ['En validation', 'b-alerte'], active: ['Active', 'b-succes'], expiree: ['Expirée', 'b-gris'], rejetee: ['Refusée', 'b-danger'] }; %>
+<% const st = { en_attente: ['En validation', 'b-alerte'], active: ['En ligne', 'b-succes'], en_pause: ['En pause', 'b-info'], expiree: ['Terminée', 'b-gris'], rejetee: ['Refusée', 'b-danger'] }; %>
 <div class="filtres">
   <span class="muted"><%= publicites.length %> annonce<%= publicites.length > 1 ? 's' : '' %></span>
   <button class="btn btn-primary" type="button" data-open="modal-pub"><%- icon('plus') %> Nouvelle annonce</button>
@@ -8,14 +8,15 @@
   <div class="card"><div class="vide"><div class="vide-ic"><%- icon('publicites', 26) %></div><h4>Aucune annonce</h4><p>Mettez en avant une offre sur la page d'accueil de l'application.</p></div></div>
 <% } else { %>
 <div class="plats">
-  <% publicites.forEach(p => { const s = st[p.statut] || [p.statut, 'b-gris']; %>
+  <% publicites.forEach(p => { const s = p.statut === 'active' && p.a_payer ? ['À payer', 'b-orange'] : (p.statut === 'active' && p.date_debut > new Date().toISOString().slice(0, 10) ? ['Programmée', 'b-info'] : (st[p.statut] || [p.statut, 'b-gris'])); %>
     <article class="plat">
       <div class="plat-img"><% if (p.image) { %><img src="<%= media(p.image) %>" alt="" loading="lazy"><% } else { %><%- icon('publicites', 40) %><% } %><span class="badge <%= s[1] %>"><%= s[0] %></span></div>
-      <div class="plat-bd"><div class="fs-12 muted fw-6"><%= p.type %> · <%= p.annonceur %></div><h4><%= p.titre %></h4><p><%= p.date_debut ? dateFr(p.date_debut, false) + ' → ' + dateFr(p.date_fin, false) : 'Dates non définies' %></p></div>
+      <div class="plat-bd"><div class="fs-12 muted fw-6"><%= p.type %> · <%= p.annonceur %></div><h4><%= p.titre %></h4><p><%= p.date_debut ? dateFr(p.date_debut, false) + ' → ' + dateFr(p.date_fin, false) : 'Dates non définies' %><br><%= p.montant ? fcfa(p.montant) : 'Gratuite' %> · <%= p.vues %> vue<%= p.vues > 1 ? 's' : '' %> · <%= p.clics %> clic<%= p.clics > 1 ? 's' : '' %></p><% if (p.motif_refus) { %><div class="note-client">Motif du refus : <%= p.motif_refus %></div><% } %></div>
       <div class="plat-ft">
-        <form action="/restaurant/publicites/<%= p.id %>/supprimer" method="POST" class="inline" data-confirm="Supprimer cette annonce ?" style="margin-left:auto">
-          <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger btn-sm" type="submit"><%- icon('trash', 14) %> Supprimer</button>
-        </form>
+        <% if (p.paiement_id) { %><a class="btn btn-ghost btn-sm" href="/restaurant/publicites/recus/<%= p.paiement_id %>">Reçu</a><% } %>
+        <% if (!p.paiement_id || ['active', 'en_pause'].includes(p.statut)) { %><form action="/restaurant/publicites/<%= p.id %>/supprimer" method="POST" class="inline" data-confirm="<%= p.paiement_id ? 'Retirer cette annonce payée ? Elle ne sera plus affichée et le paiement n\'est pas rendu.' : 'Supprimer cette annonce ?' %>" style="margin-left:auto">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger btn-sm" type="submit"><%- icon('trash', 14) %> <%= p.paiement_id ? 'Retirer' : 'Supprimer' %></button>
+        </form><% } %>
       </div>
     </article>
   <% }) %>
@@ -28,12 +29,14 @@
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <div class="modal-hd"><h3>Nouvelle annonce</h3><button class="btn btn-ghost btn-ic" type="button" data-close><%- icon('x') %></button></div>
       <div class="modal-bd form-grid">
-        <div class="champ full"><label>Titre <span class="oblig">*</span></label><input class="input" name="titre" required maxlength="200"></div>
-        <div class="champ"><label>Annonceur <span class="oblig">*</span></label><input class="input" name="annonceur" required maxlength="150" value="<%= user.nom %>"></div>
+        <div class="champ full"><label>Titre <span class="oblig">*</span></label><input class="input" name="titre" required minlength="3" maxlength="80"></div>
+        <div class="champ full"><label>Texte</label><input class="input" name="description" maxlength="200" placeholder="Une phrase courte affichée sous le titre"></div>
+        <div class="champ"><label>Annonceur <span class="oblig">*</span></label><input class="input" name="annonceur" required maxlength="150" value="<%= user.restaurant_nom || user.nom %>"></div>
         <div class="champ"><label>Type</label><select class="input" name="type"><option>Promotion</option><option>Offre spéciale</option><option>Nouveauté</option><option>Événement</option></select></div>
-        <div class="champ"><label>Début</label><input class="input" type="date" name="date_debut"></div>
-        <div class="champ"><label>Fin</label><input class="input" type="date" name="date_fin"></div>
-        <div class="champ full"><label>Visuel</label><label class="fichier"><img class="apercu" data-apercu alt="" hidden><%- icon('upload') %> <span data-fichier-nom>Choisir une image</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label></div>
+        <div class="champ"><label>Début <span class="oblig">*</span></label><input class="input" type="date" name="date_debut" required min="<%= new Date().toISOString().slice(0, 10) %>"></div>
+        <div class="champ"><label>Fin <span class="oblig">*</span></label><input class="input" type="date" name="date_fin" required min="<%= new Date().toISOString().slice(0, 10) %>"><div class="aide">90 jours au maximum</div></div>
+        <div class="champ full"><label>Image</label><label class="fichier"><img class="apercu" data-apercu alt="" hidden><%- icon('upload') %> <span data-fichier-nom>Choisir une image</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label><div class="aide">Format large conseillé (1200 × 600). Sans image, la photo du restaurant est utilisée.</div></div>
+        <div class="champ full"><div class="note-client" data-tarif-jour="<%= tarif %>"><%= tarif ? 'Tarif : ' + fcfa(tarif) + ' par jour, à payer après validation' : 'Diffusion gratuite pour le moment' %></div></div>
       </div>
       <div class="modal-ft"><button class="btn btn-ghost" type="button" data-close>Annuler</button><button class="btn btn-primary" type="submit">Soumettre</button></div>
     </form>

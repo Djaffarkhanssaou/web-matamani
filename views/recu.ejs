@@ -1,0 +1,39 @@
+<%- include('partials/head') %>
+<% const jour = (d) => new Date(d).toLocaleString('fr-FR', { timeZone: 'Africa/Dakar', dateStyle: 'long', timeStyle: 'short' }); %>
+<body class="page-recu">
+<div class="recu-actions">
+  <a class="btn btn-ghost" href="<%= retour %>">Retour</a>
+  <button class="btn btn-primary" type="button" data-imprimer><%- icon('imprimer', 16) %> Imprimer ou enregistrer en PDF</button>
+</div>
+<main class="recu">
+  <header class="recu-hd">
+    <div>
+      <h1><%= recu.emetteur.nom %></h1>
+      <% if (recu.emetteur.adresse) { %><div><%= recu.emetteur.adresse %></div><% } %>
+      <% if (recu.emetteur.telephone) { %><div><%= recu.emetteur.telephone %></div><% } %>
+    </div>
+    <div class="recu-num"><h2><%= recu.document %></h2><div class="fw-6"><%= recu.numero %></div><div><%= jour(recu.date) %></div></div>
+  </header>
+  <section class="recu-infos">
+    <div><span>Client</span><b><%= recu.client.nom %></b><% if (recu.client.telephone) { %><br><%= recu.client.telephone %><% } %><% if (recu.client.adresse) { %><br><%= recu.client.adresse %><% } %></div>
+    <div><span>Type</span><b><%= recu.type %></b><% if (recu.commande_id) { %><br>Commande n° <%= recu.commande_id %><% } %><% if (recu.table) { %><br><%= /^table/i.test(recu.table) ? recu.table : 'Table ' + recu.table %><% } %></div>
+    <div><span>Paiement</span><b><%= recu.mode %></b><br><%= recu.paye ? 'Payé le ' + jour(recu.date_paiement) : 'À payer' %></div>
+  </section>
+  <table class="recu-lignes">
+    <thead><tr><th>Désignation</th><th>Qté</th><th>Prix</th><th>Total</th></tr></thead>
+    <tbody><% recu.lignes.forEach(l => { %><tr><td><%= l.nom %></td><td><%= l.quantite %></td><td><%= fcfa(l.prix) %></td><td><%= fcfa(l.total) %></td></tr><% }) %></tbody>
+  </table>
+  <div class="recu-totaux">
+    <% if (recu.reduction || recu.frais_livraison) { %><div><span>Sous-total</span><span><%= fcfa(recu.sous_total) %></span></div><% } %>
+    <% if (recu.reduction) { %><div><span>Réduction</span><span>- <%= fcfa(recu.reduction) %></span></div><% } %>
+    <% if (recu.frais_livraison) { %><div><span>Livraison</span><span><%= fcfa(recu.frais_livraison) %></span></div><% } %>
+    <div class="total"><span><%= recu.paye ? 'Total payé' : 'Total à payer' %></span><span><%= fcfa(recu.total) %></span></div>
+  </div>
+  <footer class="recu-pied">
+    <% if (recu.serveur) { %>Servi par <%= recu.serveur %>. <% } %><% if (recu.livreur) { %>Livré par <%= recu.livreur %>. <% } %><% if (recu.encaisse_par) { %>Encaissé par <%= recu.encaisse_par %>. <% } %>
+    <% if (!recu.paye) { %>Ce bon de commande n'est pas une preuve de paiement. <% } %>Document émis avec MATAMANI.
+  </footer>
+</main>
+<script src="/js/app.js"></script>
+</body>
+</html>

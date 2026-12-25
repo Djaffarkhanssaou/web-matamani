@@ -1,0 +1,14 @@
+<%- include('../partials/debut', { sousTitre: 'Les avis signalés par les clients sont en premier' }) %>
+<div class="card">
+  <div class="card-hd"><h3><%= avis.length %> avis</h3><div class="input-ic recherche"><%- icon('search', 16) %><input class="input" type="search" placeholder="Restaurant, client..." data-filtre="liste-avis"></div></div>
+  <% if (!avis.length) { %><div class="vide"><div class="vide-ic"><%- icon('star', 26) %></div><h4>Aucun avis</h4></div><% } else { %>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Restaurant</th><th>Client</th><th>Note</th><th>Avis</th><th></th></tr></thead><tbody id="liste-avis">
+    <% avis.forEach(a => { %><tr data-ligne><td class="muted fs-12"><%= dateFr(a.created_at, false) %></td><td class="fw-6"><%= a.restaurant_nom %></td><td><%= a.client_nom %></td><td><%= a.note %>/5</td><td style="white-space:normal;min-width:240px"><%= a.commentaire || 'Sans commentaire' %>
+      <% if (a.masque) { %> <span class="badge b-gris">Masqué</span><% } else if (a.signalements) { %><div class="note-client">Signalé <%= a.signalements %> fois : <%= a.motifs %></div><% } %></td>
+      <td><div class="actions">
+        <form method="POST" action="/admin/avis/<%= a.id %>" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="masque" value="<%= a.masque ? 0 : 1 %>"><button class="btn btn-sm <%= a.masque ? 'btn-succes' : 'btn-danger' %>" type="submit"><%= a.masque ? 'Afficher' : 'Masquer' %></button></form>
+        <% if (!a.masque && a.signalements) { %><form method="POST" action="/admin/avis/<%= a.id %>" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="masque" value="0"><button class="btn btn-ghost btn-sm" type="submit">Garder</button></form><% } %>
+      </div></td></tr><% }) %>
+  </tbody></table></div><% } %>
+</div>
+<%- include('../partials/fin') %>

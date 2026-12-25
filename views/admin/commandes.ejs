@@ -1,12 +1,18 @@
-<%- include('../partials/debut', { sousTitre: '200 dernières commandes de la plateforme' }) %>
+<%- include('../partials/debut', { sousTitre: 'Les 200 plus récentes. Ouvrez une commande pour voir qui a fait quoi.' }) %>
+<form class="card" method="GET" action="/admin/commandes"><div class="card-bd filtres-journal">
+  <div class="champ"><label>Rechercher</label><input class="input" type="search" name="q" maxlength="80" value="<%= filtres.q %>" placeholder="Numéro, restaurant, client"></div>
+  <div class="champ"><label>Statut</label><select class="input" name="statut"><option value="">Tous</option><% ['en_preparation', 'confirmee', 'prete', 'en_route', 'servie', 'livree', 'annulee'].forEach(s => { %><option value="<%= s %>" <%= filtres.statut === s ? 'selected' : '' %>><%= statutCommande(s)[0] %></option><% }) %></select></div>
+  <div class="champ"><label>Restaurant</label><select class="input" name="restaurant_id"><option value="">Tous</option><% restaurants.forEach(r => { %><option value="<%= r.id %>" <%= String(r.id) === filtres.restaurant_id ? 'selected' : '' %>><%= r.nom %></option><% }) %></select></div>
+  <div class="actions"><button class="btn btn-primary" type="submit"><%- icon('search', 14) %> Filtrer</button><a class="btn btn-ghost" href="/admin/commandes">Effacer</a></div>
+</div></form>
 <div class="card">
-  <div class="card-hd"><h3><%= commandes.length %> commandes</h3><div class="input-ic recherche"><%- icon('search', 16) %><input class="input" type="search" placeholder="Restaurant, client..." data-filtre="liste-cmd"></div></div>
+  <div class="card-hd"><h3><%= commandes.length %> commandes</h3></div>
   <% if (!commandes.length) { %><div class="vide"><div class="vide-ic"><%- icon('commandes', 26) %></div><h4>Aucune commande</h4></div><% } else { %>
   <div class="table-wrap"><table class="table">
     <thead><tr><th>#</th><th>Date</th><th>Restaurant</th><th>Client</th><th>Type</th><th>Montant</th><th>Statut</th></tr></thead>
     <tbody id="liste-cmd">
     <% commandes.forEach(c => { const st = statutCommande(c.statut), ty = typeCommande(c.type); %>
-      <tr data-ligne><td class="fw-6">#<%= c.id %></td><td class="muted"><%= dateFr(c.created_at) %></td><td class="fw-6"><%= c.restaurant %></td><td><%= c.client %></td><td><span class="badge plain <%= ty[1] %>"><%= ty[0] %></span></td><td class="num"><%= fcfa(c.montant_total) %></td><td><span class="badge <%= st[1] %>"><%= st[0] %></span></td></tr>
+      <tr data-ligne><td><a class="lien fw-6" href="/admin/commandes/<%= c.id %>">#<%= c.id %></a></td><td class="muted"><%= dateFr(c.created_at) %></td><td class="fw-6"><%= c.restaurant %></td><td><%= c.client %></td><td><span class="badge plain <%= ty[1] %>"><%= ty[0] %></span></td><td class="num"><%= fcfa(c.montant_total) %></td><td><span class="badge <%= st[1] %>"><%= st[0] %></span></td></tr>
     <% }) %>
     </tbody>
   </table></div>

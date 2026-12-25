@@ -16,13 +16,13 @@
     <tbody id="liste-restos">
     <% restaurants.forEach(r => { const st = statutCompte(r.statut); %>
       <tr data-ligne>
-        <td><div class="cell-user"><% if (r.logo) { %><img class="avatar" src="<%= media(r.logo) %>" alt=""><% } else { %><span class="avatar"><%= initiales(r.nom) %></span><% } %><div><div class="nom"><%= r.nom %></div><div class="sous"><%= r.adresse || '—' %></div></div></div></td>
+        <td><div class="cell-user"><% if (r.logo) { %><img class="avatar" src="<%= media(r.logo) %>" alt=""><% } else { %><span class="avatar"><%= initiales(r.nom) %></span><% } %><div><div class="nom"><a href="/admin/restaurants/<%= r.id %>"><%= r.nom %></a></div><div class="sous"><%= r.adresse || '—' %></div></div></div></td>
         <td><div class="fw-6">@<%= r.proprio_login %></div><div class="fs-12 muted"><%= r.proprio_telephone %><%= r.proprio_email ? ' · ' + r.proprio_email : '' %></div></td>
         <td><span class="badge plain <%= r.abonnement === 'premium' ? 'b-premium' : 'b-gris' %>"><%= r.abonnement === 'premium' ? 'Premium' : 'Standard' %></span></td>
         <td><%= r.nb_commandes %></td>
         <td><%= Number(r.note_moyenne || 0).toFixed(1) %></td>
         <td><span class="badge <%= st[1] %>"><%= st[0] %></span></td>
-        <td><div class="actions">
+        <td><div class="actions"><a class="btn btn-ghost btn-sm" href="/admin/restaurants/<%= r.id %>">Fiche</a>
           <% if (r.statut !== 'actif') { %><form action="/admin/restaurants/<%= r.id %>/valider" method="POST" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-succes btn-sm" type="submit"><%- icon('check', 14) %> <%= r.statut === 'en_attente' ? 'Valider' : 'Réactiver' %></button></form><% } %>
           <% if (r.statut !== 'suspendu') { %><form action="/admin/restaurants/<%= r.id %>/suspendre" method="POST" class="inline" data-confirm="Suspendre <%= r.nom %> ? Il ne sera plus visible par les clients."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-sm" type="submit">Suspendre</button></form><% } %>
           <% if (!r.nb_commandes) { %><form action="/admin/restaurants/<%= r.id %>/supprimer" method="POST" class="inline" data-confirm="Supprimer définitivement <%= r.nom %> ?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger btn-sm btn-ic" type="submit"><%- icon('trash', 14) %></button></form><% } %>
