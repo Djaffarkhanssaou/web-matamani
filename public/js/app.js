@@ -142,6 +142,17 @@
     });
   });
 
+  document.querySelectorAll('[data-imprimer]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
+
+  // Prix estimé d'une publicité : tarif par jour × nombre de jours (l'API refait le calcul)
+  document.querySelectorAll('[data-tarif-jour]').forEach(function (zone) {
+    var f = zone.closest('form'), tarif = Number(zone.getAttribute('data-tarif-jour'));
+    f.addEventListener('change', function () {
+      var jours = Math.round((Date.parse(f.elements.date_fin.value) - Date.parse(f.elements.date_debut.value)) / 86400000) + 1;
+      if (tarif && jours > 0) zone.textContent = jours + (jours > 1 ? ' jours' : ' jour') + ' : ' + fcfa(jours * tarif);
+    });
+  });
+
   // ── Mot de passe visible / masqué ─────────────────────────────────────
   document.querySelectorAll('[data-toggle-mdp]').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -267,8 +278,8 @@
       } else if (m.type === 'COMMANDE_STATUT_UPDATE' && page === 'commandes') {
         var badge = document.querySelector('[data-statut-commande="' + m.commande_id + '"]');
         if (badge) bandeau('La commande #' + m.commande_id + ' a changé de statut');
-      } else if (m.type === 'NEW_NOTIFICATION' && m.notification && ['validation_compte', 'statut_commande'].indexOf(m.notification.type) !== -1) {
-        toast(m.notification.titre, m.notification.message, /annul/i.test(m.notification.titre) ? 'rouge' : 'violet');
+      } else if (m.type === 'NEW_NOTIFICATION' && m.notification && ['validation_compte', 'statut_commande', 'publicite'].indexOf(m.notification.type) !== -1) {
+        toast(m.notification.titre, m.notification.message, /annul|refus/i.test(m.notification.titre) ? 'rouge' : 'violet');
       }
     });
   }
@@ -385,6 +396,7 @@
         }
 
         pied.appendChild(el('button', { type: 'button', class: 'btn btn-ghost', 'data-close': '', text: 'Fermer' }));
+        if (c.statut !== 'annulee') pied.appendChild(el('a', { class: 'btn btn-ghost', href: '/restaurant/commandes/' + c.id + '/recu', text: c.statut === 'livree' ? 'Reçu' : 'Bon de commande' }));
         if (droit === 'prete' && c.type === 'a_emporter' && c.statut === 'confirmee') pied.appendChild(boutonAction('Prête : prévenir le client', 'btn-primary', 'prete', c.id));
         if (gerer && !cloturee) {
           if (c.statut === 'en_preparation') {

@@ -1,7 +1,7 @@
 <%- include('../partials/debut', { sousTitre: 'Supervision de la plateforme' }) %>
 <div class="hero">
   <h2>Bonjour, <%= user.nom %></h2>
-  <p><%= stats.en_attente || 0 %> restaurant(s) et <%= stats.pubs_en_attente || 0 %> publicité(s) attendent votre validation.</p>
+  <p><%= stats.en_attente || 0 %> restaurant(s) et <%= stats.pubs_en_attente || 0 %> publicité(s) attendent votre validation.<% if (stats.reclamations_en_attente) { %> <a href="/admin/reclamations" style="text-decoration:underline"><%= stats.reclamations_en_attente %> réclamation(s) sans réponse</a>.<% } %><% if (stats.avis_signales) { %> <a href="/admin/avis" style="text-decoration:underline"><%= stats.avis_signales %> avis signalé(s)</a>.<% } %></p>
   <div class="hero-actions">
     <a class="btn btn-primary" href="/admin/restaurants?statut=en_attente"><%- icon('restaurants') %> Valider les restaurants</a>
     <a class="btn btn-clair" href="/admin/publicites"><%- icon('publicites') %> Publicités</a>
@@ -13,6 +13,7 @@
   <div class="stat"><div class="stat-ic t-or"><%- icon('wallet', 22) %></div><div><div class="stat-val"><%= nombre(stats.ventes || 0) %></div><div class="stat-lbl">Volume d'affaires (FCFA)</div></div></div>
   <div class="stat"><div class="stat-ic t-bleu"><%- icon('clients', 22) %></div><div><div class="stat-val"><%= stats.clients || 0 %></div><div class="stat-lbl">Clients</div></div></div>
   <div class="stat"><div class="stat-ic t-violet"><%- icon('livreurs', 22) %></div><div><div class="stat-val"><%= stats.livreurs || 0 %></div><div class="stat-lbl">Livreurs</div></div></div>
+  <a class="stat" href="/admin/paiements"><div class="stat-ic t-or"><%- icon('wallet', 22) %></div><div><div class="stat-val"><%= nombre(stats.revenus_mois || 0) %></div><div class="stat-lbl">Encaissé ce mois (FCFA)</div></div></a>
 </div>
 
 <div class="grille g-2">
@@ -33,7 +34,7 @@
     <% if (!commandes.length) { %><div class="vide"><h4>Aucune commande</h4></div><% } else { %>
     <div class="table-wrap"><table class="table"><tbody>
       <% commandes.forEach(c => { const st = statutCommande(c.statut); %>
-        <tr><td class="fw-6">#<%= c.id %></td><td><div class="fw-6"><%= c.restaurant %></div><div class="fs-12 muted"><%= c.client %></div></td><td class="num"><%= fcfa(c.montant_total) %></td><td><span class="badge <%= st[1] %>"><%= st[0] %></span></td></tr>
+        <tr><td><a class="lien fw-6" href="/admin/commandes/<%= c.id %>">#<%= c.id %></a></td><td><div class="fw-6"><%= c.restaurant %></div><div class="fs-12 muted"><%= c.client %></div></td><td class="num"><%= fcfa(c.montant_total) %></td><td><span class="badge <%= st[1] %>"><%= st[0] %></span></td></tr>
       <% }) %>
     </tbody></table></div>
     <% } %>

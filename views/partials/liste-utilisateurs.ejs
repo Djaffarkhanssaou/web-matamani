@@ -15,6 +15,7 @@
         <td><span class="badge <%= st[1] %>"><%= st[0] %></span></td>
         <td>
           <% if (u.role !== 'admin') { %>
+          <button class="btn btn-ghost btn-sm" type="button" data-open="modal-mdp" data-action="/admin/utilisateurs/<%= u.id %>/mot-de-passe" data-valeurs="<%= JSON.stringify({ membre: u.nom, retour: retourListe }) %>">Mot de passe</button>
           <form action="/admin/utilisateurs/<%= u.id %>/statut" method="POST" class="inline" data-confirm="<%= u.statut === 'actif' ? 'Suspendre ' + u.nom + ' ? Sa session sera fermée.' : '' %>">
             <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="retour" value="<%= retourListe %>">
             <input type="hidden" name="statut" value="<%= u.statut === 'actif' ? 'suspendu' : 'actif' %>">
@@ -27,4 +28,14 @@
     </tbody>
   </table></div>
   <% } %>
+</div>
+<div class="modal" id="modal-mdp" role="dialog" aria-modal="true">
+  <div class="modal-box" style="max-width:480px">
+    <form method="POST" action="">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="modal-hd"><h3>Mot de passe provisoire</h3><button class="btn btn-ghost btn-ic" type="button" data-close aria-label="Fermer"><%- icon('x') %></button></div>
+      <div class="modal-bd form-grid"><input type="hidden" name="retour" value=""><div class="champ full"><b data-texte="membre"></b></div><div class="champ full"><label>Mot de passe provisoire</label><input class="input" name="mot_de_passe" type="text" required minlength="8" maxlength="128" autocomplete="off"><div class="aide">8 caractères, une lettre et un chiffre. Vérifiez l'identité de la personne avant de le lui donner : elle devra le changer à la connexion.</div></div></div>
+      <div class="modal-ft"><button class="btn btn-ghost" type="button" data-close>Annuler</button><button class="btn btn-primary" type="submit">Enregistrer</button></div>
+    </form>
+  </div>
 </div>

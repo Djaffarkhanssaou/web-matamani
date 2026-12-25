@@ -2,7 +2,10 @@ const router = require('express').Router();
 const axios = require('axios');
 const { api, page, action, BASE } = require('../middleware/api');
 const { requireAdmin } = require('../middleware/auth');
-const { retour } = require('../middleware/securite');
+const { retour, verifierCsrf } = require('../middleware/securite');
+const upload = require('../middleware/upload');
+const recu = require('../middleware/recu');
+const journal = require('../middleware/journal');
 
 router.use(requireAdmin);
 const id = (req) => parseInt(req.params.id, 10) || 0;
@@ -26,10 +29,48 @@ router.post('/restaurants/:id/valider', action((req) => api.put(req, `/admin/res
 router.post('/restaurants/:id/suspendre', action((req) => api.put(req, `/admin/restaurants/${id(req)}/statut`, { statut: 'suspendu' }), '/admin/restaurants'));
 router.post('/restaurants/:id/supprimer', action((req) => api.delete(req, `/admin/restaurants/${id(req)}`), '/admin/restaurants'));
 
+// Fiche d'un élément : retour à la liste s'il n'existe pas
+const fiche = (vue, chemin, liste, donnees) => page(vue, async (req, res) => {
+  const r = await api.get(req, `${chemin}/${id(req)}`);
+  if (!r.success && !req.sessionExpiree) { req.flash('error', r.message); res.redirect(liste); return {}; }
+  return donnees(r.data || {});
+});
+const texte = (v) => (typeof v === 'string' ? v.slice(0, 80) : '');
+
+router.get('/restaurants/:id', fiche('admin/restaurant', '/admin/restaurants', '/admin/restaurants',
+  (d) => ({ title: d.nom, page: 'restaurants', restaurant: d })));
+router.post('/restaurants/:id/abonnement', action((req) => api.put(req, `/admin/restaurants/${id(req)}/abonnement`, {
+  formule: req.body.formule, mois: req.body.mois, montant: req.body.montant, mode: req.body.mode,
+}), (req) => `/admin/restaurants/${id(req)}`));
+
 router.get('/commandes', page('admin/commandes', async (req) => {
-  const r = await api.get(req, '/admin/commandes');
-  return { title: 'Commandes', page: 'commandes', commandes: r.data || [] };
+  const filtres = { q: texte(req.query.q), statut: texte(req.query.statut), restaurant_id: texte(req.query.restaurant_id) };
+  const [r, l] = await Promise.all([api.get(req, '/admin/commandes', filtres), api.get(req, '/admin/restaurants')]);
+  return { title: 'Commandes', page: 'commandes', commandes: r.data || [], restaurants: l.data || [], filtres };
 }));
+router.get('/commandes/:id', fiche('admin/commande', '/admin/commandes', '/admin/commandes',
+  (d) => ({ title: `Commande #${d.commande?.id}`, page: 'commandes', ...d })));
+router.get('/commandes/:id/recu', recu((n) => `/commandes/${n}/recu`, '/admin/commandes'));
+
+// ── Contrôle : historique, réclamations, avis, paiements ──────────────────
+router.get('/journal', journal('admin/journal', '/admin/journal', '/admin/journal', true));
+router.get('/reclamations', page('admin/reclamations', async (req) => {
+  const r = await api.get(req, '/admin/reclamations');
+  return { title: 'Réclamations', page: 'reclamations', reclamations: r.data || [] };
+}));
+router.get('/avis', page('admin/avis', async (req) => {
+  const r = await api.get(req, '/admin/avis');
+  return { title: 'Avis des clients', page: 'avis', avis: r.data || [] };
+}));
+router.post('/avis/:id', action((req) => api.put(req, `/admin/avis/${id(req)}`, { masque: req.body.masque === '1' }), '/admin/avis'));
+router.get('/paiements', page('admin/paiements', async (req) => {
+  const r = await api.get(req, '/admin/paiements');
+  return { title: 'Paiements et reçus', page: 'paiements', paiements: r.data || [] };
+}));
+router.get('/paiements/:id/recu', recu((n) => `/admin/paiements/${n}/recu`, '/admin/paiements'));
+router.post('/reglages', action((req) => api.put(req, '/admin/reglages', {
+  publicite_jour: req.body.publicite_jour, premium_mois: req.body.premium_mois,
+}), '/admin/publicites'));
 
 router.get('/utilisateurs', page('admin/utilisateurs', async (req) => {
   const role = req.query.role || 'tous';
@@ -38,6 +79,9 @@ router.get('/utilisateurs', page('admin/utilisateurs', async (req) => {
 }));
 router.post('/utilisateurs/:id/statut', action((req) => api.put(req, `/admin/utilisateurs/${id(req)}/statut`,
   { statut: req.body.statut === 'suspendu' ? 'suspendu' : 'actif' }), (req) => (req.body.retour && /^\/admin\/[a-z]+$/.test(req.body.retour) ? req.body.retour : '/admin/utilisateurs')));
+
+router.post('/utilisateurs/:id/mot-de-passe', action((req) => api.put(req, `/admin/utilisateurs/${id(req)}/mot-de-passe`,
+  { mot_de_passe: req.body.mot_de_passe }), (req) => (/^\/admin\/[a-z]+$/.test(req.body.retour) ? req.body.retour : '/admin/utilisateurs')));
 
 router.get('/clients', page('admin/clients', async (req) => {
   const r = await api.get(req, '/admin/utilisateurs', { role: 'client' });
@@ -97,11 +141,17 @@ router.get('/livreurs/:id/documents/:type', async (req, res) => {
 });
 
 router.get('/publicites', page('admin/publicites', async (req) => {
-  const r = await api.get(req, '/admin/publicites');
-  return { title: 'Publicités', page: 'publicites', publicites: r.data || [] };
+  const [p, t, r] = await Promise.all([api.get(req, '/admin/publicites'), api.get(req, '/admin/reglages'), api.get(req, '/admin/restaurants', { statut: 'actif' })]);
+  return { title: 'Publicités', page: 'publicites', publicites: p.data || [], tarifs: t.data || { publicite_jour: 0, premium_mois: 0 }, restaurants: r.data || [], filtre: texte(req.query.etat) || 'toutes' };
 }));
-router.post('/publicites/:id/valider', action((req) => api.put(req, `/admin/publicites/${id(req)}/statut`, { statut: 'active' }), '/admin/publicites'));
-router.post('/publicites/:id/rejeter', action((req) => api.put(req, `/admin/publicites/${id(req)}/statut`, { statut: 'rejetee' }), '/admin/publicites'));
+router.post('/publicites', upload.single('image'), verifierCsrf, action((req) => {
+  const { restaurant_id, annonceur, type, titre, description, lien, date_debut, date_fin, montant, priorite } = req.body;
+  return api.post(req, '/admin/publicites', { restaurant_id, annonceur, type, titre, description, lien, date_debut, date_fin, montant, priorite }, { image: req.file });
+}, '/admin/publicites'));
+router.post('/publicites/:id/statut', action((req) => api.put(req, `/admin/publicites/${id(req)}/statut`, {
+  statut: req.body.statut, motif: req.body.motif, montant: req.body.montant, priorite: req.body.priorite,
+}), '/admin/publicites'));
+router.post('/publicites/:id/paiement', action((req) => api.post(req, `/admin/publicites/${id(req)}/paiement`, { mode: req.body.mode }), '/admin/publicites'));
 
 router.get('/statistiques', page('admin/statistiques', async (req) => {
   const r = await api.get(req, '/admin/stats');

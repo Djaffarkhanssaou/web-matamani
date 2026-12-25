@@ -16,7 +16,7 @@ const erreurCsrf = () => {
 // Les formulaires avec image (multipart) sont vérifiés après lecture du corps, via verifierCsrf :
 // seules les routes ci-dessous, qui appellent verifierCsrf, acceptent ce format. Partout ailleurs il est refusé,
 // sinon il suffirait d'envoyer un formulaire multipart pour éviter le contrôle.
-const ROUTES_MULTIPART = /^\/(auth\/register|restaurant\/(menus(\/\d+\/modifier)?|evenements|publicites|parametres))$/;
+const ROUTES_MULTIPART = /^\/(auth\/register|admin\/publicites|restaurant\/(menus(\/\d+\/modifier)?|evenements|publicites|parametres))$/;
 
 const csrf = (req, res, next) => {
   if (!req.session.csrf) req.session.csrf = crypto.randomBytes(32).toString('hex');

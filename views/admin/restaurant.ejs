@@ -1,0 +1,41 @@
+<%- include('../partials/debut', { sousTitre: restaurant.adresse || 'Fiche du restaurant' }) %>
+<% const st = statutCompte(restaurant.statut), premium = restaurant.abonnement === 'premium', c = restaurant.chiffres; %>
+<div class="filtres">
+  <a class="btn btn-ghost" href="/admin/restaurants">Tous les restaurants</a>
+  <div class="actions"><a class="btn btn-ghost" href="/admin/commandes?restaurant_id=<%= restaurant.id %>">Commandes</a><a class="btn btn-primary" href="/admin/journal?restaurant_id=<%= restaurant.id %>"><%- icon('clock', 14) %> Historique des actions</a></div>
+</div>
+<div class="stats">
+  <div class="stat"><div class="stat-ic t-or"><%- icon('wallet', 22) %></div><div><div class="stat-val"><%= nombre(c.ventes) %></div><div class="stat-lbl">Ventes (FCFA)</div></div></div>
+  <div class="stat"><div class="stat-ic t-vert"><%- icon('statistiques', 22) %></div><div><div class="stat-val"><%= nombre(c.ventes_30j) %></div><div class="stat-lbl">Sur 30 jours (FCFA)</div></div></div>
+  <div class="stat"><div class="stat-ic t-orange"><%- icon('commandes', 22) %></div><div><div class="stat-val"><%= c.commandes %></div><div class="stat-lbl">Commandes (<%= c.annulees %> annulées)</div></div></div>
+  <div class="stat"><div class="stat-ic t-violet"><%- icon('star', 22) %></div><div><div class="stat-val"><%= Number(restaurant.note_moyenne || 0).toFixed(1) %></div><div class="stat-lbl">Note moyenne</div></div></div>
+</div>
+<div class="grille g-2">
+  <div class="card" style="margin:0">
+    <div class="card-hd"><h3>Propriétaire</h3><span class="badge <%= st[1] %>"><%= st[0] %></span></div>
+    <div class="card-bd"><div class="fw-6"><%= restaurant.proprio_nom %> <span class="muted">@<%= restaurant.proprio_login %></span></div><div class="muted"><%= restaurant.proprio_telephone %><%= restaurant.proprio_email ? ' · ' + restaurant.proprio_email : '' %></div><div class="muted fs-12">Dernière connexion : <%= restaurant.derniere_connexion ? dateFr(restaurant.derniere_connexion) : 'jamais' %></div></div>
+  </div>
+  <div class="card" style="margin:0">
+    <div class="card-hd"><h3>Formule <%= premium ? 'Premium' : 'Standard' %></h3><div class="actions"><button class="btn btn-primary btn-sm" type="button" data-open="modal-premium"><%= premium ? 'Prolonger' : 'Passer en Premium' %></button>
+      <% if (premium) { %><form method="POST" action="/admin/restaurants/<%= restaurant.id %>/abonnement" class="inline" data-confirm="Repasser <%= restaurant.nom %> en formule Standard ?"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="formule" value="standard"><button class="btn btn-ghost btn-sm" type="submit">Arrêter</button></form><% } %></div></div>
+    <div class="card-bd muted"><%= premium ? (restaurant.abonnement_fin ? 'Valable jusqu\'au ' + dateFr(restaurant.abonnement_fin, false) + '. Repasse ensuite en Standard.' : 'Sans date de fin.') : 'Premium : le restaurant et ses publicités passent en tête dans l\'application.' %></div>
+  </div>
+</div>
+<div class="card section">
+  <div class="card-hd"><h3>Équipe</h3></div>
+  <% if (!restaurant.equipe.length) { %><div class="vide"><h4>Aucun membre</h4></div><% } else { %>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Nom</th><th>Poste</th><th>Téléphone</th><th>Dernière connexion</th><th>Compte</th></tr></thead><tbody>
+    <% restaurant.equipe.forEach(m => { const s = statutCompte(m.statut); %><tr><td><div class="fw-6"><%= m.nom %></div><div class="fs-12 muted">@<%= m.nom_utilisateur %></div></td><td><%= m.poste_nom || ({ serveur: 'Serveur', livreur: 'Livreur' })[m.role] || m.role %></td><td><%= m.telephone %></td><td class="muted fs-12"><%= m.derniere_connexion ? dateFr(m.derniere_connexion) : 'Jamais' %></td><td><span class="badge <%= s[1] %>"><%= s[0] %></span></td></tr><% }) %>
+  </tbody></table></div><% } %>
+</div>
+<div class="modal" id="modal-premium" role="dialog" aria-modal="true">
+  <div class="modal-box" style="max-width:480px">
+    <form method="POST" action="/admin/restaurants/<%= restaurant.id %>/abonnement">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="modal-hd"><h3>Formule Premium</h3><button class="btn btn-ghost btn-ic" type="button" data-close aria-label="Fermer"><%- icon('x') %></button></div>
+      <div class="modal-bd form-grid"><input type="hidden" name="formule" value="premium"><div class="champ"><label>Durée</label><select class="input" name="mois"><% [1, 3, 6, 12].forEach(m => { %><option value="<%= m %>"><%= m %> mois</option><% }) %></select></div><div class="champ"><label>Montant reçu (FCFA)</label><input class="input" type="number" name="montant" min="0" max="100000000" required value="<%= restaurant.tarifs.premium_mois %>"><div class="aide">Tarif : <%= restaurant.tarifs.premium_mois ? fcfa(restaurant.tarifs.premium_mois) + ' par mois' : 'non fixé' %>. 0 : offert.</div></div><div class="champ full"><label>Mode de paiement</label><select class="input" name="mode"><option value="especes">Espèces</option><option value="mobile_money">Wave / Orange Money</option><option value="virement">Virement</option><option value="carte">Carte bancaire</option></select></div></div>
+      <div class="modal-ft"><button class="btn btn-ghost" type="button" data-close>Annuler</button><button class="btn btn-primary" type="submit">Activer</button></div>
+    </form>
+  </div>
+</div>
+<%- include('../partials/fin') %>
