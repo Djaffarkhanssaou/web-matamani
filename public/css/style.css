@@ -289,6 +289,24 @@ textarea.input { resize: vertical; min-height: 84px; }
 .serveur-choix .nom { font-weight: 600; font-size: 13px; line-height: 1.2; }
 .serveur-choix .sous { font-size: 11.5px; color: var(--texte-3); }
 
+/* Cloche et liste des notifications */
+.cloche-zone { position: relative; }
+.cloche { position: relative; }
+.cloche-nb { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 18px; text-align: center; }
+.panneau-notifs { position: absolute; right: 0; top: calc(100% + 10px); width: min(360px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon); box-shadow: var(--ombre-3); overflow: hidden; }
+.cloche-nb[hidden], .panneau-notifs[hidden], .lien-lire[hidden] { display: none; }
+.panneau-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--bord); }
+.lien-lire { background: none; border: 0; padding: 0; color: var(--orange-600); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.panneau-liste { max-height: min(420px, 60vh); overflow-y: auto; }
+.panneau-vide { padding: 28px 16px; text-align: center; color: var(--texte-3); font-size: 13px; }
+.notif { display: block; width: 100%; padding: 12px 16px; background: none; border: 0; border-bottom: 1px solid var(--bord); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.notif:last-child { border-bottom: 0; }
+.notif:hover, .notif:focus-visible { background: var(--surface-2); }
+.notif.non-lue { box-shadow: inset 3px 0 0 var(--orange-500); }
+.notif b { display: block; font-size: 13.5px; }
+.notif span { display: block; font-size: 12.5px; color: var(--texte-2); overflow-wrap: anywhere; }
+.notif time { font-size: 11.5px; color: var(--texte-3); }
+
 /* Notifications toast */
 #toasts { position: fixed; right: 20px; bottom: 20px; z-index: 200; display: flex; flex-direction: column; gap: 10px; max-width: 360px; width: calc(100% - 40px); }
 .toast { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; background: var(--surface); border-radius: 14px; border: 1px solid var(--bord); box-shadow: var(--ombre-3); animation: glisse .35s cubic-bezier(.2,.8,.2,1); }

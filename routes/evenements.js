@@ -4,8 +4,10 @@
 const router = require('express').Router();
 const WebSocket = require('ws');
 const { requireAuth } = require('../middleware/auth');
+const { BASE } = require('../middleware/api');
 
-const WS_URL = process.env.WS_URL || 'ws://localhost:4000/ws';
+// Sans WS_URL, l'adresse est déduite de celle de l'API : https://api.exemple/api → wss://api.exemple/ws
+const WS_URL = process.env.WS_URL || BASE.replace(/^http/, 'ws').replace(/\/api\/?$/, '/ws');
 const TYPES_RELAYES = new Set([
   'NEW_COMMANDE', 'NEW_RESERVATION', 'NEW_RECLAMATION', 'NEW_NOTIFICATION', 'COMMANDE_STATUT_UPDATE',
   'RESERVATION_STATUT_UPDATE', 'RESERVATION_ANNULEE', 'TABLE_STATUT',

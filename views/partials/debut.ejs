@@ -1,5 +1,5 @@
 <%- include('head') %>
-<body data-live="1" data-espace="<%= user && user.role %>" data-page="<%= page %>" data-commandes="<%= peut('commandes.gerer') ? 'gerer' : peut('commandes.prete') ? 'prete' : 'voir' %>" data-media="<%= apiPublic %>">
+<body data-live="1" data-utilisateur="<%= user && user.id %>" data-espace="<%= user && user.role %>" data-page="<%= page %>" data-commandes="<%= peut('commandes.gerer') ? 'gerer' : peut('commandes.prete') ? 'prete' : 'voir' %>" data-media="<%= apiPublic %>">
 <div class="layout">
 <%- include('sidebar') %>
 <main class="main">
@@ -13,6 +13,15 @@
     </div>
     <div class="topbar-droite">
       <span class="live" id="live" title="Notifications en direct"><span class="live-point"></span><span class="txt">En direct</span></span>
+      <div class="cloche-zone">
+        <button class="btn btn-ghost btn-ic cloche" type="button" id="cloche" aria-label="Notifications" aria-expanded="false" aria-controls="panneau-notifs">
+          <%- icon('bell') %><span class="cloche-nb" id="cloche-nb" hidden>0</span>
+        </button>
+        <div class="panneau-notifs" id="panneau-notifs" role="region" aria-label="Notifications" hidden>
+          <div class="panneau-hd"><b>Notifications</b><button type="button" class="lien-lire" id="notifs-lire" hidden>Tout marquer comme lu</button></div>
+          <div class="panneau-liste" id="notifs-liste"><p class="panneau-vide">Chargement…</p></div>
+        </div>
+      </div>
     </div>
   </header>
   <div class="content">

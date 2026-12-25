@@ -100,6 +100,7 @@ app.use('/auth',       require('./routes/auth'));
 app.use('/restaurant', require('./routes/restaurant'));
 app.use('/admin',      require('./routes/admin'));
 app.use('/evenements', require('./routes/evenements'));
+app.use('/notifications', require('./routes/notifications'));
 
 // Pages publiques exigées par Google Play et l'App Store (liens à indiquer dans les fiches des applications)
 const infosLegales = () => ({

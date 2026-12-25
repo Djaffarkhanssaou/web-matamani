@@ -209,7 +209,7 @@
     if (!audio && (window.AudioContext || window.webkitAudioContext)) audio = new (window.AudioContext || window.webkitAudioContext)();
   }, { once: true });
   function sonner() {
-    if (!audio) return;
+    if (!audio || audio.state === 'suspended') return;
     [0, 0.18].forEach(function (decalage, i) {
       var o = audio.createOscillator(), g = audio.createGain();
       o.frequency.value = i ? 1046 : 784;
@@ -221,10 +221,13 @@
     });
   }
 
-  function notifierBureau(titre, texte) {
+  function notifierBureau(titre, texte, surClic) {
     if (!('Notification' in window) || document.visibilityState === 'visible') return;
     if (Notification.permission === 'granted') {
-      try { new Notification(titre, { body: texte, icon: '/img/favicon.svg' }); } catch (e) { /* non disponible */ }
+      try {
+        var n = new Notification(titre, { body: texte, icon: '/img/favicon.svg' });
+        n.onclick = function () { window.focus(); n.close(); if (surClic) surClic(); };
+      } catch (e) { /* non disponible */ }
     }
   }
   document.addEventListener('click', function () {
@@ -244,10 +247,117 @@
     b.classList.add('visible');
   }
 
-  // ── Flux en direct (SSE relayé par le serveur web) ────────────────────
+  // ── Notifications : cloche, liste et alertes ──────────────────────────
+  // Chaque alerte vient d'une notification enregistrée par l'API. Elle arrive en direct ou, si la connexion
+  // est coupée, à la relecture suivante : une commande reçue entre deux pages n'est donc pas manquée.
   var LIBELLE_TYPE = { sur_place: 'Sur place', livraison: 'Livraison', a_emporter: 'À emporter' };
+  var RELECTURE = 30000;
+  var page = document.body.getAttribute('data-page');
+  var espace = document.body.getAttribute('data-espace');
+  var cloche = document.getElementById('cloche');
+  var panneau = document.getElementById('panneau-notifs');
+  var notifs = [];
+  var cleVue = 'matamani-notif-' + document.body.getAttribute('data-utilisateur');
+  function lireVue() { try { return parseInt(sessionStorage.getItem(cleVue), 10); } catch (e) { return NaN; } }
+  var derniereVue = lireVue();
+  function retenirVue(id) {
+    if (derniereVue >= id) return;
+    derniereVue = id;
+    try { sessionStorage.setItem(cleVue, String(id)); } catch (e) { /* stockage bloqué */ }
+  }
+
+  function genre(n) {
+    if (n.ref_type === 'reclamation') return 'reclamation';
+    if (n.ref_type === 'reservation') return 'reservation';
+    if (n.ref_type === 'commande' && /^nouvelle commande/i.test(n.titre)) return 'commande';
+    return 'autre';
+  }
+
+  // « Nouvelle commande · Livraison » → « Nouvelle commande #12 · Livraison »
+  function titreNotif(n) { return genre(n) === 'commande' ? n.titre.replace(/^nouvelle commande/i, '$& #' + n.ref_id) : n.titre; }
+
+  function ouvrirNotif(n) {
+    if (!n.lue) { n.lue = 1; envoyer('/notifications/' + n.id + '/lue'); afficherNotifs(); }
+    if (panneau) basculerPanneau(false);
+    var admin = espace === 'admin';
+    if (n.ref_type === 'commande') {
+      if (admin) window.location.href = '/admin/commandes/' + n.ref_id; else ouvrirCommande(n.ref_id);
+    } else if (n.ref_type === 'reservation' && !admin) window.location.href = '/restaurant/reservations';
+    else if (n.ref_type === 'reclamation') window.location.href = admin ? '/admin/reclamations' : '/restaurant/reclamations';
+    else if (n.ref_type === 'utilisateur') window.location.href = admin ? '/admin/livreurs' : '/restaurant/equipe';
+  }
+
+  function annoncer(n) {
+    var g = genre(n);
+    var couleur = { commande: 'orange', reservation: 'bleu', reclamation: 'rouge' }[g] || (/annul|refus/i.test(n.titre) ? 'rouge' : 'violet');
+    var titre = titreNotif(n);
+    toast(titre, n.message, couleur, function () { ouvrirNotif(n); });
+    notifierBureau(titre, n.message, function () { ouvrirNotif(n); });
+    if (g === 'autre') return;
+    sonner();
+    incrementer({ commande: 'badge-commandes', reservation: 'badge-reservations', reclamation: 'badge-reclamations' }[g]);
+    if (g === 'commande' && (page === 'commandes' || page === 'dashboard')) bandeau('Nouvelle commande #' + n.ref_id + ' reçue');
+    if (g === 'reservation' && (page === 'reservations' || page === 'dashboard')) bandeau('Du nouveau dans les réservations');
+  }
+
+  function afficherNotifs(total) {
+    if (!cloche) return;
+    var nonLues = total === undefined ? notifs.filter(function (n) { return !n.lue; }).length : Number(total);
+    var nb = document.getElementById('cloche-nb');
+    nb.textContent = nonLues > 99 ? '99+' : String(nonLues);
+    nb.hidden = !nonLues;
+    cloche.setAttribute('aria-label', nonLues ? 'Notifications, ' + nonLues + ' non lues' : 'Notifications');
+    document.getElementById('notifs-lire').hidden = !nonLues;
+    var liste = document.getElementById('notifs-liste');
+    liste.textContent = '';
+    if (!notifs.length) liste.appendChild(el('p', { class: 'panneau-vide', text: 'Aucune notification pour le moment' }));
+    notifs.forEach(function (n) {
+      liste.appendChild(el('button', { type: 'button', class: 'notif' + (n.lue ? '' : ' non-lue'), onclick: function () { ouvrirNotif(n); } }, [
+        el('b', { text: titreNotif(n) }), el('span', { text: n.message || '' }), el('time', { text: dateFr(n.created_at) }),
+      ]));
+    });
+  }
+
+  function chargerNotifs() {
+    return fetch('/notifications', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (r) {
+        if (!r || !r.success || !r.data) return;
+        notifs = r.data.notifications || [];
+        afficherNotifs(r.data.nonLues);
+        var max = notifs.reduce(function (m, n) { return Math.max(m, n.id); }, 0);
+        // Première page de la session : le compteur suffit, les anciennes notifications ne sont pas réannoncées
+        if (!isNaN(derniereVue)) {
+          notifs.filter(function (n) { return n.id > derniereVue && !n.lue; }).slice(0, 3).reverse().forEach(annoncer);
+        }
+        if (isNaN(derniereVue)) derniereVue = -1;
+        retenirVue(max);
+      }).catch(function () { /* nouvel essai à la prochaine relecture */ });
+  }
+
+  function basculerPanneau(ouvert) {
+    panneau.hidden = !ouvert;
+    cloche.setAttribute('aria-expanded', String(ouvert));
+  }
+
+  if (cloche) {
+    cloche.addEventListener('click', function () { basculerPanneau(panneau.hidden); });
+    document.addEventListener('click', function (e) { if (!panneau.hidden && !e.target.closest('.cloche-zone')) basculerPanneau(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panneau.hidden) { basculerPanneau(false); cloche.focus(); } });
+    document.getElementById('notifs-lire').addEventListener('click', function () {
+      envoyer('/notifications/lire').then(function (r) {
+        if (!r.success) return;
+        notifs.forEach(function (n) { n.lue = 1; });
+        afficherNotifs();
+      });
+    });
+    chargerNotifs();
+    setInterval(chargerNotifs, RELECTURE);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') chargerNotifs(); });
+  }
+
+  // ── Flux en direct (SSE relayé par le serveur web) ────────────────────
   if (document.body.getAttribute('data-live') === '1' && window.EventSource) {
-    var page = document.body.getAttribute('data-page');
     var source = new EventSource('/evenements');
     var live = document.getElementById('live');
     source.addEventListener('etat', function (e) {
@@ -258,28 +368,10 @@
     source.addEventListener('message', function (e) {
       var m;
       try { m = JSON.parse(e.data); } catch (err) { return; }
-      if (m.type === 'NEW_COMMANDE' && m.commande) {
-        var c = m.commande;
-        var lieu = c.type === 'sur_place' ? (c.table_numero || 'Sur place') : LIBELLE_TYPE[c.type];
-        sonner();
-        toast('Nouvelle commande #' + c.id, lieu + ' · ' + c.client_nom + ' · ' + fcfa(c.montant_total), 'orange', function () { ouvrirCommande(c.id); });
-        notifierBureau('Nouvelle commande #' + c.id, lieu + ' · ' + c.client_nom);
-        incrementer('badge-commandes');
-        if (page === 'commandes' || page === 'dashboard') bandeau('Nouvelle commande #' + c.id + ' reçue');
-      } else if (m.type === 'NEW_RESERVATION' && m.reservation) {
-        sonner();
-        toast('Nouvelle réservation', (m.reservation.client_nom || '') + ' · ' + m.reservation.personnes + ' pers. · ' + m.reservation.date, 'bleu');
-        notifierBureau('Nouvelle réservation', (m.reservation.client_nom || '') + ' · ' + m.reservation.personnes + ' pers.');
-        incrementer('badge-reservations');
-        if (page === 'reservations' || page === 'dashboard') bandeau('Nouvelle réservation reçue');
-      } else if (m.type === 'NEW_RECLAMATION' && m.reclamation) {
-        toast('Réclamation client', m.reclamation.sujet + ' · commande #' + m.reclamation.commande_id, 'rouge');
-        incrementer('badge-reclamations');
-      } else if (m.type === 'COMMANDE_STATUT_UPDATE' && page === 'commandes') {
+      if (m.type === 'NEW_NOTIFICATION') chargerNotifs();
+      else if (m.type === 'COMMANDE_STATUT_UPDATE' && page === 'commandes') {
         var badge = document.querySelector('[data-statut-commande="' + m.commande_id + '"]');
         if (badge) bandeau('La commande #' + m.commande_id + ' a changé de statut');
-      } else if (m.type === 'NEW_NOTIFICATION' && m.notification && ['validation_compte', 'statut_commande', 'publicite'].indexOf(m.notification.type) !== -1) {
-        toast(m.notification.titre, m.notification.message, /annul|refus/i.test(m.notification.titre) ? 'rouge' : 'violet');
       }
     });
   }
