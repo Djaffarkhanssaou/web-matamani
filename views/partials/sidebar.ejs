@@ -15,29 +15,31 @@
     { href: '/admin/parametres', id: 'parametres', icone: 'parametres', label: 'Paramètres' },
   ] : [
     { titre: 'Service' },
-    { href: '/restaurant/dashboard', id: 'dashboard', icone: 'dashboard', label: 'Tableau de bord' },
-    { href: '/restaurant/commandes', id: 'commandes', icone: 'commandes', label: 'Commandes', badge: 'badge-commandes' },
-    { href: '/restaurant/reservations', id: 'reservations', icone: 'reservations', label: 'Réservations', badge: 'badge-reservations' },
-    { href: '/restaurant/tables', id: 'tables', icone: 'tables', label: 'Plan de salle' },
+    { href: '/restaurant/dashboard', droit: 'tableau_bord', id: 'dashboard', icone: 'dashboard', label: 'Tableau de bord' },
+    { href: '/restaurant/commandes', droit: 'commandes.voir', id: 'commandes', icone: 'commandes', label: 'Commandes', badge: 'badge-commandes' },
+    { href: '/restaurant/reservations', droit: 'reservations', id: 'reservations', icone: 'reservations', label: 'Réservations', badge: 'badge-reservations' },
+    { href: '/restaurant/tables', droit: 'tables', id: 'tables', icone: 'tables', label: 'Plan de salle' },
     { titre: 'Carte & offres' },
-    { href: '/restaurant/menus', id: 'menus', icone: 'menus', label: 'Menus & plats' },
-    { href: '/restaurant/evenements', id: 'evenements', icone: 'evenements', label: 'Événements' },
-    { href: '/restaurant/promotions', id: 'promotions', icone: 'promotions', label: 'Promotions' },
+    { href: '/restaurant/menus', droit: 'plats.voir', id: 'menus', icone: 'menus', label: 'Menus & plats' },
+    { href: '/restaurant/evenements', droit: 'evenements', id: 'evenements', icone: 'evenements', label: 'Événements' },
+    { href: '/restaurant/promotions', droit: 'promotions', id: 'promotions', icone: 'promotions', label: 'Promotions' },
     { titre: 'Relation' },
-    { href: '/restaurant/equipe', id: 'equipe', icone: 'equipe', label: 'Mon équipe' },
-    { href: '/restaurant/clients', id: 'clients', icone: 'clients', label: 'Clients' },
-    { href: '/restaurant/reclamations', id: 'reclamations', icone: 'reclamations', label: 'Réclamations', badge: 'badge-reclamations' },
-    { href: '/restaurant/statistiques', id: 'statistiques', icone: 'statistiques', label: 'Statistiques' },
+    { href: '/restaurant/equipe', droit: 'equipe', id: 'equipe', icone: 'equipe', label: 'Mon équipe' },
+    { href: '/restaurant/clients', droit: 'clients', id: 'clients', icone: 'clients', label: 'Clients' },
+    { href: '/restaurant/reclamations', droit: 'reclamations', id: 'reclamations', icone: 'reclamations', label: 'Réclamations', badge: 'badge-reclamations' },
+    { href: '/restaurant/statistiques', droit: 'ventes', id: 'statistiques', icone: 'statistiques', label: 'Statistiques' },
     { titre: 'Compte' },
-    { href: '/restaurant/publicites', id: 'publicites', icone: 'publicites', label: 'Publicités' },
-    { href: '/restaurant/abonnement', id: 'abonnement', icone: 'abonnement', label: 'Abonnement' },
-    { href: '/restaurant/parametres', id: 'parametres', icone: 'parametres', label: 'Paramètres' },
-  ];
+    { href: '/restaurant/publicites', droit: 'publicites', id: 'publicites', icone: 'publicites', label: 'Publicités' },
+    { href: '/restaurant/abonnement', proprio: true, id: 'abonnement', icone: 'abonnement', label: 'Abonnement' },
+    { href: '/restaurant/parametres', proprio: true, id: 'parametres', icone: 'parametres', label: 'Paramètres' },
+    ...(estProprietaire ? [] : [{ href: '/restaurant/mon-compte', id: 'mon-compte', icone: 'user', label: 'Mon compte' }]),
+  ].filter(l => (!l.droit || peut(l.droit)) && (!l.proprio || estProprietaire))
+    .filter((l, i, t) => !l.titre || (t[i + 1] && !t[i + 1].titre));
 %>
 <aside class="sidebar" id="sidebar">
   <a class="brand" href="/">
     <span class="brand-logo"><%- icon('logo', 22) %></span>
-    <span><span class="brand-nom">MATAMANI</span><br><span class="brand-sous"><%= user && user.role === 'admin' ? 'Administration' : 'Espace restaurant' %></span></span>
+    <span><span class="brand-nom">MATAMANI</span><br><span class="brand-sous"><%= user && user.role === 'admin' ? 'Administration' : ((user && user.poste_nom) || 'Espace restaurant') %></span></span>
   </a>
   <nav class="nav">
     <% liens.forEach(l => { if (l.titre) { %>

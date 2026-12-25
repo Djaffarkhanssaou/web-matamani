@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const rateLimit = require('express-rate-limit');
 const { api } = require('../middleware/api');
-const { redirectIfLoggedIn } = require('../middleware/auth');
+const { redirectIfLoggedIn, accueil } = require('../middleware/auth');
 const { verifierCsrf } = require('../middleware/securite');
 const upload = require('../middleware/upload');
 
@@ -29,7 +29,7 @@ router.post('/login', redirectIfLoggedIn, limiteConnexion, async (req, res, next
       return res.redirect('/auth/login');
     }
     const { token, user } = r.data;
-    if (!['admin', 'restaurant'].includes(user.role)) {
+    if (!['admin', 'restaurant', 'personnel'].includes(user.role)) {
       req.flash('error', "Cet espace est réservé aux restaurants et à l'administration. Utilisez l'application mobile.");
       return res.redirect('/auth/login');
     }
@@ -38,7 +38,7 @@ router.post('/login', redirectIfLoggedIn, limiteConnexion, async (req, res, next
       if (err) return next(err);
       req.session.user = user;
       req.session.token = token;
-      req.session.save(() => res.redirect(user.role === 'admin' ? '/admin/dashboard' : '/restaurant/dashboard'));
+      req.session.save(() => res.redirect(accueil(user)));
     });
   } catch (e) { next(e); }
 });

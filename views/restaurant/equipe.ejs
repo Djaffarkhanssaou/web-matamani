@@ -36,6 +36,9 @@
         <form action="/restaurant/equipe/<%= m.id %>/statut" method="POST" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="statut" value="actif">
           <button class="btn btn-succes btn-sm" type="submit"><%- icon('check', 14) %> <%= m.statut === 'en_attente' ? 'Valider' : 'Réactiver' %></button></form>
       <% } %>
+      <% if (estProprietaire && m.role === 'serveur' && m.statut === 'actif') { %>
+        <button class="btn btn-ghost btn-sm" type="button" data-open="modal-mdp" data-action="/restaurant/personnel/<%= m.id %>/mot-de-passe" data-valeurs="<%= JSON.stringify({ membre: m.nom, mot_de_passe: '' }) %>"><%- icon('lock', 14) %> Mot de passe</button>
+      <% } %>
       <% if (m.statut !== 'suspendu') { %>
         <form action="/restaurant/equipe/<%= m.id %>/statut" method="POST" class="inline" data-confirm="<%= m.statut === 'en_attente' ? 'Refuser' : 'Suspendre' %> <%= m.nom %> ? Sa session sera fermée immédiatement."><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="statut" value="suspendu">
           <button class="btn btn-danger btn-sm" type="submit"><%= m.statut === 'en_attente' ? 'Refuser' : 'Suspendre' %></button></form>
@@ -44,13 +47,15 @@
   </div>
 <% } %>
 
+<% if (estProprietaire) { %><%- include('../partials/personnel') %><% } %>
+
 <% if (attente.length) { %>
   <h3 style="margin:6px 0 12px;font-size:16px">Demandes en attente</h3>
   <div class="membres" style="margin-bottom:26px"><% attente.forEach(carte) %></div>
 <% } %>
 
 <h3 style="margin:6px 0 12px;font-size:16px">Serveurs</h3>
-<% if (!serveurs.length) { %><div class="card"><div class="vide"><div class="vide-ic"><%- icon('equipe', 26) %></div><h4>Aucun serveur</h4><p>Vos serveurs s'inscrivent depuis l'application mobile en choisissant votre restaurant.</p></div></div><% } else { %>
+<% if (!serveurs.length) { %><div class="card"><div class="vide"><div class="vide-ic"><%- icon('equipe', 26) %></div><h4>Aucun serveur</h4><p>Créez leur compte avec « Ajouter un compte », ou laissez-les s'inscrire sur l'application mobile en choisissant votre restaurant.</p></div></div><% } else { %>
   <div class="membres" style="margin-bottom:26px"><% serveurs.forEach(carte) %></div>
 <% } %>
 

@@ -1,0 +1,12 @@
+<%- include('../partials/debut', { sousTitre: user.poste_nom ? user.poste_nom + (user.restaurant_nom ? ' · ' + user.restaurant_nom : '') : '' }) %>
+<% if (user.mot_de_passe_provisoire) { %>
+  <div class="alert alert-error" role="status"><%- icon('lock') %> <span>Votre mot de passe est provisoire. Choisissez le vôtre pour ouvrir votre espace.</span></div>
+<% } %>
+<div style="max-width:520px">
+  <%- include('../partials/mot-de-passe', { actionMdp: '/restaurant/mot-de-passe' }) %>
+  <div class="card"><div class="card-bd">
+    <div class="fw-6" style="margin-bottom:4px">Identifiant de connexion</div>
+    <div class="muted">@<%= user.nom_utilisateur %></div>
+  </div></div>
+</div>
+<%- include('../partials/fin') %>

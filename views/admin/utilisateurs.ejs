@@ -1,6 +1,6 @@
 <%- include('../partials/debut', { sousTitre: 'Tous les comptes de la plateforme' }) %>
 <div class="filtres"><div class="chips">
-  <% [['tous', 'Tous'], ['client', 'Clients'], ['restaurant', 'Restaurants'], ['serveur', 'Serveurs'], ['livreur', 'Livreurs'], ['admin', 'Admins']].forEach(([v, l]) => { %>
+  <% [['tous', 'Tous'], ['client', 'Clients'], ['restaurant', 'Restaurants'], ['personnel', 'Personnel'], ['serveur', 'Serveurs'], ['livreur', 'Livreurs'], ['admin', 'Admins']].forEach(([v, l]) => { %>
     <a class="chip <%= filterRole === v ? 'on' : '' %>" href="/admin/utilisateurs?role=<%= v %>"><%= l %></a>
   <% }) %>
 </div></div>
