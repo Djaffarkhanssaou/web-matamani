@@ -1,4 +1,4 @@
-<%- include('../partials/debut', { sousTitre: 'Cliquez sur une commande pour voir le détail, appeler le client ou l\'envoyer à un serveur' }) %>
+<%- include('../partials/debut', { sousTitre: peut('commandes.gerer') ? 'Cliquez sur une commande pour voir le détail, appeler le client ou l\'envoyer à un serveur' : 'Cliquez sur une commande pour voir le détail' }) %>
 <%
   const statuts = [['toutes', 'Toutes'], ['en_preparation', 'Nouvelles'], ['confirmee', 'Acceptées'], ['prete', 'Prêtes'], ['en_route', 'En route'], ['servie', 'Servies'], ['livree', 'Terminées'], ['annulee', 'Annulées']];
   const types = [['tous', 'Tous types'], ['sur_place', 'Sur place'], ['livraison', 'Livraison'], ['a_emporter', 'À emporter']];
@@ -41,11 +41,11 @@
         </td>
         <td>
           <div class="actions">
-            <a class="btn btn-ghost btn-sm" href="tel:<%= String(c.client_telephone || '').replace(/\s+/g, '') %>" title="Appeler le client"><%- icon('phone', 14) %></a>
-            <% if (c.statut === 'en_preparation' && c.type !== 'sur_place') { %>
+            <% if (c.client_telephone) { %><a class="btn btn-ghost btn-sm" href="tel:<%= String(c.client_telephone || '').replace(/\s+/g, '') %>" title="Appeler le client"><%- icon('phone', 14) %></a><% } %>
+            <% if (peut('commandes.gerer') && c.statut === 'en_preparation' && c.type !== 'sur_place') { %>
               <form action="/restaurant/commandes/<%= c.id %>/accepter" method="POST" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-succes btn-sm" type="submit" title="Accepter"><%- icon('check', 14) %></button></form>
             <% } %>
-            <% if (c.statut === 'en_preparation') { %>
+            <% if (peut('commandes.gerer') && c.statut === 'en_preparation') { %>
               <form action="/restaurant/commandes/<%= c.id %>/refuser" method="POST" class="inline" data-confirm="Refuser la commande #<%= c.id %> ? Le client sera prévenu."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger btn-sm" type="submit" title="Refuser"><%- icon('x', 14) %></button></form>
             <% } %>
           </div>
@@ -57,7 +57,7 @@
   <% } %>
 </div>
 
-<% if (!serveurs.length) { %>
+<% if (peut('equipe') && !serveurs.length) { %>
   <p class="muted fs-12" style="margin-top:12px">Astuce : validez vos serveurs dans <a href="/restaurant/equipe">Mon équipe</a> pour pouvoir leur transmettre les commandes sur place.</p>
 <% } %>
 

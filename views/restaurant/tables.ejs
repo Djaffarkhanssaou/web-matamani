@@ -8,7 +8,7 @@
 </div>
 
 <div class="card">
-  <div class="card-hd"><h3>Plan de salle</h3><button class="btn btn-primary btn-sm" type="button" data-open="modal-table"><%- icon('plus', 14) %> Ajouter une table</button></div>
+  <div class="card-hd"><h3>Plan de salle</h3><% if (peut('tables.gerer')) { %><button class="btn btn-primary btn-sm" type="button" data-open="modal-table"><%- icon('plus', 14) %> Ajouter une table</button><% } %></div>
   <div class="card-bd">
     <% if (!tables.length) { %>
       <div class="vide"><div class="vide-ic"><%- icon('tables', 26) %></div><h4>Aucune table</h4><p>Ajoutez vos tables pour que les clients puissent indiquer où ils sont installés.</p></div>
@@ -25,9 +25,9 @@
               <% Object.entries(libs).forEach(([v, l]) => { %><option value="<%= v %>" <%= t.statut === v ? 'selected' : '' %>><%= l %></option><% }) %>
             </select>
           </form>
-          <form action="/restaurant/tables/<%= t.id %>/supprimer" method="POST" data-confirm="Supprimer <%= t.numero %> ?" style="margin-top:8px">
+          <% if (peut('tables.gerer')) { %><form action="/restaurant/tables/<%= t.id %>/supprimer" method="POST" data-confirm="Supprimer <%= t.numero %> ?" style="margin-top:8px">
             <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-sm" type="submit" style="width:100%"><%- icon('trash', 14) %> Retirer</button>
-          </form>
+          </form><% } %>
         </div>
       <% }) %>
     </div>
@@ -35,7 +35,7 @@
   </div>
 </div>
 
-<div class="modal" id="modal-table" role="dialog" aria-modal="true">
+<% if (peut('tables.gerer')) { %><div class="modal" id="modal-table" role="dialog" aria-modal="true">
   <div class="modal-box" style="max-width:440px">
     <form method="POST" action="/restaurant/tables">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -47,6 +47,6 @@
       <div class="modal-ft"><button class="btn btn-ghost" type="button" data-close>Annuler</button><button class="btn btn-primary" type="submit">Ajouter</button></div>
     </form>
   </div>
-</div>
+</div><% } %>
 <%- include('../partials/modal-commande') %>
 <%- include('../partials/fin') %>

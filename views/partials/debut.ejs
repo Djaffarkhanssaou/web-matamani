@@ -1,5 +1,5 @@
 <%- include('head') %>
-<body data-live="1" data-espace="<%= user && user.role %>" data-page="<%= page %>" data-media="<%= apiPublic %>">
+<body data-live="1" data-espace="<%= user && user.role %>" data-page="<%= page %>" data-commandes="<%= peut('commandes.gerer') ? 'gerer' : peut('commandes.prete') ? 'prete' : 'voir' %>" data-media="<%= apiPublic %>">
 <div class="layout">
 <%- include('sidebar') %>
 <main class="main">

@@ -1,4 +1,5 @@
 require('dotenv').config();
+const { peut, proprietaire, accueil } = require('./middleware/auth');
 const express  = require('express');
 const flash    = require('connect-flash');
 const helmet   = require('helmet');
@@ -66,6 +67,8 @@ app.use(csrf);
 
 app.use((req, res, next) => {
   res.locals.user = req.session.user || null;
+  res.locals.peut = (...droits) => peut(req.session.user, ...droits);
+  res.locals.estProprietaire = proprietaire(req.session.user);
   res.locals.icon = icon;
   res.locals.apiPublic = API_PUBLIC;
   res.locals.statutCommande = (s) => ({
@@ -116,7 +119,7 @@ app.get('/suppression-compte', (req, res) => res.render('legal', { title: 'Suppr
 
 app.get('/', (req, res) => {
   if (!req.session.user) return res.redirect('/auth/login');
-  return res.redirect(req.session.user.role === 'admin' ? '/admin/dashboard' : '/restaurant/dashboard');
+  return res.redirect(accueil(req.session.user));
 });
 
 app.use((req, res) => res.status(404).render('erreur', { title: 'Page introuvable', code: 404, message: "Cette page n'existe pas." }));

@@ -327,7 +327,7 @@
 
         var infos = el('div', { class: 'cmd-infos' });
         if (c.type === 'sur_place') infos.appendChild(bloc('Table', c.table_numero || 'Non précisée'));
-        if (c.type === 'livraison') infos.appendChild(bloc('Adresse', c.adresse));
+        if (c.type === 'livraison' && c.adresse) infos.appendChild(bloc('Adresse', c.adresse));
         infos.appendChild(bloc('Paiement', { especes: 'Espèces', mobile_money: 'Mobile money', carte: 'Carte' }[c.mode_paiement] || c.mode_paiement));
         if (c.serveur_nom) infos.appendChild(bloc('Serveur', c.serveur_nom));
         if (c.statut === 'annulee' && c.annulee_par) infos.appendChild(bloc('Annulée par', { client: 'Le client', restaurant: 'Le restaurant', admin: 'MATAMANI' }[c.annulee_par]));
@@ -349,9 +349,12 @@
         if (c.note_client) corps.appendChild(el('div', { class: 'note-client', text: 'Note du client : ' + c.note_client }));
 
         var cloturee = c.statut === 'livree' || c.statut === 'annulee';
+        // Selon le poste : gérer la commande, seulement la signaler prête, ou la consulter (l'API contrôle aussi)
+        var droit = document.body.getAttribute('data-commandes');
+        var gerer = droit === 'gerer';
 
         // Envoi au serveur (commandes sur place)
-        if (c.type === 'sur_place' && !cloturee) {
+        if (gerer && c.type === 'sur_place' && !cloturee) {
           var zone = el('div', { class: 'envoi-serveur' }, [el('h4', { text: c.serveur_nom ? 'Transmise à ' + c.serveur_nom + ' — changer de serveur' : 'Transmettre au serveur' })]);
           if (!d.serveurs.length) {
             zone.appendChild(el('p', { class: 'muted', text: 'Aucun serveur actif. Validez vos serveurs dans « Mon équipe ».' }));
@@ -382,7 +385,8 @@
         }
 
         pied.appendChild(el('button', { type: 'button', class: 'btn btn-ghost', 'data-close': '', text: 'Fermer' }));
-        if (!cloturee) {
+        if (droit === 'prete' && c.type === 'a_emporter' && c.statut === 'confirmee') pied.appendChild(boutonAction('Prête : prévenir le client', 'btn-primary', 'prete', c.id));
+        if (gerer && !cloturee) {
           if (c.statut === 'en_preparation') {
             pied.appendChild(boutonAction('Refuser', 'btn-danger', 'annulee', c.id));
             if (c.type !== 'sur_place') pied.appendChild(boutonAction('Accepter', 'btn-vert', 'confirmee', c.id));

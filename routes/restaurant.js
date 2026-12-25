@@ -1,10 +1,25 @@
 const router = require('express').Router();
-const { api, page, action } = require('../middleware/api');
-const { requireRestaurant } = require('../middleware/auth');
+const { api, page, action, expirer } = require('../middleware/api');
+const { requireRestaurant, exigerDroit, exigerProprietaire, peut, accueil } = require('../middleware/auth');
 const { verifierCsrf, retour } = require('../middleware/securite');
 const upload = require('../middleware/upload');
 
 router.use(requireRestaurant);
+
+// Mot de passe provisoire : le choisir avant toute autre page
+router.use((req, res, next) => (req.session.user.mot_de_passe_provisoire && !['/mon-compte', '/mot-de-passe'].includes(req.path)
+  ? res.redirect('/restaurant/mon-compte') : next()));
+
+// Droits du personnel, page par page
+[['/dashboard', 'tableau_bord'], ['/commandes', 'commandes.voir'], ['/reservations', 'reservations'], ['/menus', 'plats.voir'],
+  ['/tables', 'tables'], ['/equipe', 'equipe'], ['/clients', 'clients'], ['/reclamations', 'reclamations'], ['/statistiques', 'ventes'],
+  ['/evenements', 'evenements'], ['/promotions', 'promotions'], ['/publicites', 'publicites'],
+].forEach(([chemin, droit]) => router.use(chemin, exigerDroit(droit)));
+router.use(['/personnel', '/parametres', '/abonnement'], exigerProprietaire);
+
+// Serveurs à qui transmettre une commande : demandés seulement si le poste gère les commandes
+const lireEquipe = (req) => (peut(req.session.user, 'equipe', 'commandes.gerer')
+  ? api.get(req, '/restaurants/mon-restaurant/equipe') : Promise.resolve({ data: [] }));
 
 const id = (req, cle = 'id') => parseInt(req.params[cle], 10) || 0;
 const CATEGORIES = ['Plats', 'Entrées', 'Boissons', 'Desserts', 'Accompagnements', 'Snacks', 'Pizza'];
@@ -30,7 +45,7 @@ router.get('/commandes', page('restaurant/commandes', async (req) => {
   const { statut, type } = req.query;
   const [c, e] = await Promise.all([
     api.get(req, '/commandes/restaurant', { statut: statut || undefined, type: type || undefined, limit: 150 }),
-    api.get(req, '/restaurants/mon-restaurant/equipe'),
+    lireEquipe(req),
   ]);
   return {
     title: 'Commandes', page: 'commandes', commandes: c.data || [], filterStatut: statut || 'toutes', filterType: type || 'tous',
@@ -42,7 +57,7 @@ router.get('/commandes', page('restaurant/commandes', async (req) => {
 router.get('/commandes/:id/detail', async (req, res) => {
   const [c, e] = await Promise.all([
     api.get(req, `/commandes/${id(req)}`),
-    api.get(req, '/restaurants/mon-restaurant/equipe'),
+    lireEquipe(req),
   ]);
   if (req.sessionExpiree) return res.status(401).json({ success: false, message: 'Session expirée' });
   if (!c.success) return res.status(c.status).json(c);
@@ -103,9 +118,27 @@ router.post('/tables/:id/supprimer', action((req) => api.delete(req, `/restauran
 
 // ── Équipe (serveurs et livreurs) ─────────────────────────────────────────
 router.get('/equipe', page('restaurant/equipe', async (req) => {
-  const e = await api.get(req, '/restaurants/mon-restaurant/equipe');
-  return { title: 'Mon équipe', page: 'equipe', equipe: e.data || [] };
+  const vide = Promise.resolve({ data: [] }), proprio = req.session.user.role === 'restaurant';
+  const [e, p, t] = await Promise.all([
+    api.get(req, '/restaurants/mon-restaurant/equipe'),
+    proprio ? api.get(req, '/restaurants/mon-restaurant/personnel') : vide,
+    proprio ? api.get(req, '/restaurants/mon-restaurant/postes') : vide,
+  ]);
+  return { title: 'Mon équipe', page: 'equipe', equipe: e.data || [], personnel: p.data || [], postes: t.data || [] };
 }));
+
+// ── Comptes du personnel (propriétaire) ───────────────────────────────────
+const PERSONNEL = '/restaurants/mon-restaurant/personnel';
+router.get('/personnel', (req, res) => res.redirect('/restaurant/equipe'));
+router.post('/personnel', action((req) => {
+  const { nom, poste, nom_utilisateur, telephone, email, mot_de_passe } = req.body;
+  return api.post(req, PERSONNEL, { nom, poste, nom_utilisateur, telephone, email, mot_de_passe });
+}, '/restaurant/equipe'));
+router.post('/personnel/:id/poste', action((req) => api.put(req, `${PERSONNEL}/${id(req)}/poste`, { poste: req.body.poste }), '/restaurant/equipe'));
+router.post('/personnel/:id/statut', action((req) => api.put(req, `${PERSONNEL}/${id(req)}/statut`,
+  { statut: req.body.statut === 'suspendu' ? 'suspendu' : 'actif' }), '/restaurant/equipe'));
+router.post('/personnel/:id/mot-de-passe', action((req) => api.put(req, `${PERSONNEL}/${id(req)}/mot-de-passe`, { mot_de_passe: req.body.mot_de_passe }), '/restaurant/equipe'));
+router.post('/personnel/:id/supprimer', action((req) => api.delete(req, `${PERSONNEL}/${id(req)}`), '/restaurant/equipe'));
 router.get('/livreurs', (req, res) => res.redirect('/restaurant/equipe'));
 router.post('/equipe/:id/statut', action((req) => api.put(req, `/restaurants/mon-restaurant/equipe/${id(req)}/statut`,
   { statut: req.body.statut === 'suspendu' ? 'suspendu' : 'actif' }), (req) => req.body.retour === 'dashboard' ? '/restaurant/dashboard' : '/restaurant/equipe'));
@@ -177,14 +210,21 @@ router.post('/parametres', upload.single('logo'), verifierCsrf, action((req) => 
   if (latitude && longitude) Object.assign(donnees, { latitude, longitude });
   return api.put(req, '/restaurants/mon-restaurant', donnees, { logo: req.file });
 }, '/restaurant/parametres'));
+router.get('/mon-compte', (req, res) => res.render('restaurant/mon-compte', { title: 'Mon compte', page: 'mon-compte' }));
 router.post('/mot-de-passe', async (req, res, next) => {
+  const defaut = req.session.user.role === 'personnel' ? '/restaurant/mon-compte' : '/restaurant/parametres';
   try {
     const { ancien, nouveau, confirmation } = req.body;
-    if (nouveau !== confirmation) { req.flash('error', 'Les deux nouveaux mots de passe sont différents'); return retour(req, res, '/restaurant/parametres'); }
+    if (nouveau !== confirmation) { req.flash('error', 'Les deux nouveaux mots de passe sont différents'); return retour(req, res, defaut); }
     const r = await api.put(req, '/auth/password', { ancien_mot_de_passe: ancien, nouveau_mot_de_passe: nouveau });
-    if (r.success) req.session.token = r.data.token;
+    if (req.sessionExpiree) return expirer(req, res);
+    const premiere = r.success && req.session.user.mot_de_passe_provisoire;
+    if (r.success) {
+      req.session.token = r.data.token;
+      req.session.user = { ...req.session.user, mot_de_passe_provisoire: false };
+    }
     req.flash(r.success ? 'success' : 'error', r.message);
-    return retour(req, res, '/restaurant/parametres');
+    return premiere ? res.redirect(accueil(req.session.user)) : retour(req, res, defaut);
   } catch (e) { return next(e); }
 });
 router.get('/abonnement', page('restaurant/abonnement', async (req) => {

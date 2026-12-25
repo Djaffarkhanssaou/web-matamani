@@ -1,0 +1,70 @@
+<%# Comptes du personnel : visible du propriétaire seulement %>
+<div class="card" style="margin-bottom:26px">
+  <div class="card-hd"><h3><%- icon('lock') %> Personnel et accès</h3>
+    <button class="btn btn-primary btn-sm" type="button" data-open="modal-personnel" data-action="/restaurant/personnel" data-valeurs='{"nom":"","nom_utilisateur":"","telephone":"","email":"","mot_de_passe":""}'><%- icon('plus', 14) %> Ajouter un compte</button></div>
+  <% if (!personnel.length) { %>
+    <div class="vide"><div class="vide-ic"><%- icon('equipe', 26) %></div><h4>Aucun compte du personnel</h4><p>Créez un compte pour votre gérant, votre réceptionniste ou votre comptable. Chacun ne voit que ce qui concerne son poste.</p></div>
+  <% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Nom</th><th>Poste</th><th>Contact</th><th>Statut</th><th></th></tr></thead>
+    <tbody>
+    <% personnel.forEach(m => { const st = statutCompte(m.statut); %>
+      <tr>
+        <td><div class="cell-user"><span class="avatar"><%= initiales(m.nom) %></span><div><div class="nom"><%= m.nom %></div><div class="sous">@<%= m.nom_utilisateur %></div></div></div></td>
+        <td>
+          <form action="/restaurant/personnel/<%= m.id %>/poste" method="POST"><input type="hidden" name="_csrf" value="<%= csrf %>">
+            <select class="input" name="poste" aria-label="Poste de <%= m.nom %>" style="padding:7px 10px;font-size:12.5px;min-width:170px" data-auto-submit>
+              <% postes.forEach(p => { %><option value="<%= p.id %>" <%= p.id === m.poste ? 'selected' : '' %>><%= p.nom %></option><% }) %>
+            </select></form>
+        </td>
+        <td><div style="white-space:nowrap"><%= m.telephone %></div><% if (m.email) { %><div class="fs-12 muted"><%= m.email %></div><% } %><div class="fs-12 muted"><%= m.derniere_connexion ? 'Connexion : ' + dateFr(m.derniere_connexion) : 'Jamais connecté' %></div></td>
+        <td><span class="badge <%= st[1] %>"><%= st[0] %></span><% if (m.mdp_provisoire) { %><div class="fs-12 muted" style="margin-top:4px">Mot de passe provisoire</div><% } %></td>
+        <td><div class="actions" style="flex-wrap:nowrap">
+          <button class="btn btn-ghost btn-sm" type="button" title="Nouveau mot de passe" data-open="modal-mdp" data-action="/restaurant/personnel/<%= m.id %>/mot-de-passe" data-valeurs="<%= JSON.stringify({ membre: m.nom, mot_de_passe: '' }) %>"><%- icon('lock', 14) %></button>
+          <form action="/restaurant/personnel/<%= m.id %>/statut" method="POST" class="inline" data-confirm="<%= m.statut === 'actif' ? 'Suspendre ' + m.nom + ' ? Sa session sera fermée immédiatement.' : '' %>">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="statut" value="<%= m.statut === 'actif' ? 'suspendu' : 'actif' %>">
+            <button class="btn btn-sm <%= m.statut === 'actif' ? 'btn-ghost' : 'btn-succes' %>" type="submit"><%= m.statut === 'actif' ? 'Suspendre' : 'Réactiver' %></button></form>
+          <form action="/restaurant/personnel/<%= m.id %>/supprimer" method="POST" class="inline" data-confirm="Supprimer définitivement le compte de <%= m.nom %> ?">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger btn-sm btn-ic" type="submit" title="Supprimer"><%- icon('trash', 14) %></button></form>
+        </div></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+  <div class="card-bd">
+    <div class="fw-6" style="margin-bottom:8px">Ce que chaque poste peut faire</div>
+    <% postes.forEach(p => { %><div class="fs-12" style="margin-bottom:6px"><span class="fw-6"><%= p.nom %></span> <span class="muted">· <%= p.description %></span></div><% }) %>
+    <div class="fs-12" style="margin-bottom:6px"><span class="fw-6">Serveur</span> <span class="muted">· Travaille sur l'application mobile : sert et clôture les commandes qu'on lui transmet, suit les tables et les réservations. Son compte apparaît plus bas.</span></div>
+    <div class="fs-12 muted">Vous seul, propriétaire, gérez ces comptes, les paramètres et l'abonnement.</div>
+  </div>
+</div>
+
+<div class="modal" id="modal-personnel" role="dialog" aria-modal="true">
+  <div class="modal-box" style="max-width:560px">
+    <form method="POST" action="/restaurant/personnel">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="modal-hd"><h3>Nouveau compte du personnel</h3><button class="btn btn-ghost btn-ic" type="button" data-close aria-label="Fermer"><%- icon('x') %></button></div>
+      <div class="modal-bd form-grid">
+        <div class="champ full"><label>Nom complet <span class="oblig">*</span></label><input class="input" name="nom" required minlength="2" maxlength="100"></div>
+        <div class="champ full"><label>Poste <span class="oblig">*</span></label><select class="input" name="poste" required><option value="">Choisir un poste</option><option value="serveur">Serveur (application mobile)</option><% postes.forEach(p => { %><option value="<%= p.id %>"><%= p.nom %></option><% }) %></select></div>
+        <div class="champ"><label>Nom d'utilisateur <span class="oblig">*</span></label><input class="input" name="nom_utilisateur" required minlength="3" maxlength="30" pattern="[a-z0-9._\-]{3,30}" placeholder="aminata.fall" autocomplete="off"></div>
+        <div class="champ"><label>Téléphone <span class="oblig">*</span></label><input class="input" name="telephone" type="tel" required placeholder="+221 77 123 45 67"></div>
+        <div class="champ"><label>Email (facultatif)</label><input class="input" name="email" type="email" maxlength="150"></div>
+        <div class="champ"><label>Mot de passe provisoire <span class="oblig">*</span></label><input class="input" name="mot_de_passe" type="text" required minlength="8" maxlength="128" autocomplete="off"><div class="aide">8 caractères minimum, une lettre et un chiffre. À changer dès la première connexion.</div></div>
+      </div>
+      <div class="modal-ft"><button class="btn btn-ghost" type="button" data-close>Annuler</button><button class="btn btn-primary" type="submit">Créer le compte</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="modal-mdp" role="dialog" aria-modal="true">
+  <div class="modal-box" style="max-width:440px">
+    <form method="POST" action="/restaurant/personnel">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="modal-hd"><h3>Nouveau mot de passe · <span data-texte="membre"></span></h3><button class="btn btn-ghost btn-ic" type="button" data-close aria-label="Fermer"><%- icon('x') %></button></div>
+      <div class="modal-bd"><div class="champ"><label>Mot de passe provisoire</label><input class="input" name="mot_de_passe" type="text" required minlength="8" maxlength="128" autocomplete="off"><div class="aide">Ses sessions seront fermées et le mot de passe devra être changé à la prochaine connexion.</div></div></div>
+      <div class="modal-ft"><button class="btn btn-ghost" type="button" data-close>Annuler</button><button class="btn btn-primary" type="submit">Enregistrer</button></div>
+    </form>
+  </div>
+</div>
