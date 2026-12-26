@@ -5,7 +5,8 @@ const BASE = process.env.API_URL || 'http://localhost:4000/api';
 // Adresse publique de l'API pour afficher les images (/uploads/...)
 const API_PUBLIC = (process.env.API_PUBLIC_URL || BASE.replace(/\/api\/?$/, '')).replace(/\/$/, '');
 
-const client = axios.create({ baseURL: BASE, timeout: 10000, maxContentLength: 10 * 1024 * 1024 });
+// Un serveur en veille peut mettre près d'une minute à répondre la première fois
+const client = axios.create({ baseURL: BASE, timeout: 50000, maxContentLength: 10 * 1024 * 1024 });
 
 // Appel à l'API avec le jeton de la session. Ne lève jamais d'exception.
 async function requete(req, method, url, { data, params, fichiers } = {}) {
